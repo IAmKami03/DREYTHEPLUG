@@ -1,0 +1,24 @@
+{
+  "name": "products",
+  "definition": {
+    "mappings": {
+      "dynamic": false,
+      "fields": {
+        "name": [
+          { "type": "string", "analyzer": "lucene.standard" },
+          {
+            "type": "autocomplete",
+            "tokenization": "edgeGram",
+            "minGrams": 2,
+            "maxGrams": 15,
+            "foldDiacritics": true
+          }
+        ],
+        "brandName": { "type": "string", "analyzer": "lucene.standard" },
+        "categoryName": { "type": "string", "analyzer": "lucene.standard" },
+        "tags": { "type": "string", "analyzer": "lucene.standard" },
+        "shortDescription": { "type": "string", "analyzer": "lucene.english" }
+      }
+    }
+  }
+}

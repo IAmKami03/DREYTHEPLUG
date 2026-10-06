@@ -13,6 +13,9 @@ import { originCheck } from "./middleware/origin-check.js";
 import { createAuthLimiter, createGlobalLimiter } from "./middleware/rate-limit.js";
 import { sanitizeRequest } from "./middleware/sanitize.js";
 import { authRouter } from "./modules/auth/auth.routes.js";
+import { adminCatalogRouter } from "./modules/catalog/admin-catalog.routes.js";
+import { catalogRouter } from "./modules/catalog/catalog.routes.js";
+import { adminUploadsRouter } from "./modules/uploads/uploads.routes.js";
 
 declare module "express-serve-static-core" {
   interface Request {
@@ -47,6 +50,14 @@ export function createApp(options: AppOptions = {}): Application {
     app.use(pinoHttp({ logger, autoLogging: { ignore: (req) => req.url === "/health" } }));
   }
 
+  // CSV import is the one route allowed a large body, and only after the role check,
+  // so anonymous clients can never make the server buffer 2 MB.
+  app.use(
+    `${API_PREFIX}/admin/products/import`,
+    cookieParser(),
+    ...requireRole("staff", "admin"),
+    express.json({ limit: "2mb" }),
+  );
   app.use(
     express.json({
       limit: "100kb",
@@ -69,12 +80,15 @@ export function createApp(options: AppOptions = {}): Application {
   const v1 = Router();
   v1.use(createGlobalLimiter(options.rateLimitMax ?? env.RATE_LIMIT_MAX));
   v1.use("/auth", authRouter(authLimiter));
+  v1.use("/catalog", catalogRouter());
 
   const admin = Router();
   admin.use(...requireRole("staff", "admin"));
   admin.get("/ping", (req, res) => {
     res.json({ ok: true, role: req.auth?.role });
   });
+  admin.use(adminCatalogRouter());
+  admin.use(adminUploadsRouter());
   v1.use("/admin", admin);
 
   app.use(API_PREFIX, v1);

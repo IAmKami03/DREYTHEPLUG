@@ -48,6 +48,11 @@ const envSchema = z.object({
   CLOUDINARY_CLOUD_NAME: optionalString,
   CLOUDINARY_API_KEY: optionalString,
   CLOUDINARY_API_SECRET: optionalString,
+  CLOUDINARY_UPLOAD_FOLDER: z.string().default("dreytheplug"),
+
+  // "atlas" uses MongoDB Atlas Search; "text" uses the built-in text index (local dev).
+  SEARCH_MODE: z.enum(["atlas", "text"]).default("text"),
+  ATLAS_SEARCH_INDEX: z.string().default("products"),
 
   BREVO_API_KEY: optionalString,
   EMAIL_FROM_ADDRESS: z.email().default("orders@example.com"),

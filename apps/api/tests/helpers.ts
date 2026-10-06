@@ -1,6 +1,8 @@
 import request from "supertest";
 import type { Application } from "express";
+import type { Role } from "@dtp/shared";
 import { createApp } from "../src/app.js";
+import { UserModel } from "../src/modules/users/user.model.js";
 
 export const ORIGIN = "http://localhost:5173";
 
@@ -32,4 +34,18 @@ export function cookiesFrom(res: request.Response): Record<string, string> {
 
 export function cookieValue(cookie: string | undefined): string | undefined {
   return cookie?.split(";")[0]?.split("=").slice(1).join("=");
+}
+
+let userCounter = 0;
+
+/** Registers a fresh user with the given role and returns a signed-in agent. */
+export async function signedInAs(app: Application, role: Role = "customer") {
+  const agent = agentFor(app);
+  const email = `user${++userCounter}-${role}@example.com`;
+  const res = await agent
+    .post("/api/v1/auth/register")
+    .send({ name: `Test ${role}`, email, password: "Passw0rd123" });
+  if (res.status !== 201) throw new Error(`register failed: ${res.status}`);
+  if (role !== "customer") await UserModel.updateOne({ email }, { role });
+  return agent;
 }
