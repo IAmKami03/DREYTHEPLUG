@@ -1,0 +1,62 @@
+@import "tailwindcss";
+
+/*
+ * Brand tokens — the only place colours and fonts are defined.
+ * Components use the generated utilities (bg-primary, text-ink, font-display…),
+ * never raw hex values. Keep in sync with packages/shared/src/brand.ts.
+ */
+@theme {
+  /* Deep blue: buttons, links, prices, header. The only blue that takes white text. */
+  --color-primary: #005abf;
+  --color-primary-hover: #004a9e;
+  /* Bright blue: hover, icons, active filters. */
+  --color-secondary: #117edd;
+  /* Sky blue: badges and highlights. Never use as text on white. */
+  --color-accent: #27a2f0;
+
+  --color-ink: #111111;
+  --color-muted: #4b5563;
+  --color-line: #dbe3ee;
+  --color-surface: #eef5fd;
+  --color-background: #ffffff;
+
+  --color-success: #15803d;
+  --color-danger: #b91c1c;
+  --color-warning: #a16207;
+
+  /* WhatsApp teal green: passes 3:1 against white for the floating icon button. */
+  --color-whatsapp: #128c7e;
+
+  --font-sans:
+    "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif,
+    "Apple Color Emoji", "Segoe UI Emoji";
+  --font-display: "Russo One", "Inter", ui-sans-serif, system-ui, sans-serif;
+
+  --radius-card: 1rem;
+}
+
+@utility bg-brand-gradient {
+  /* Brand gradient: deep blue bottom-left to sky blue top-right. */
+  background-image: linear-gradient(to top right, var(--color-primary), var(--color-accent));
+}
+
+@layer base {
+  html {
+    color-scheme: light;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    @apply bg-background font-sans text-ink antialiased;
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-secondary;
+  }
+}
