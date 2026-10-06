@@ -1,0 +1,7 @@
+node_modules
+dist
+build
+coverage
+.react-router
+package-lock.json
+CLAUDE.md
