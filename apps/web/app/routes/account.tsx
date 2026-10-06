@@ -14,9 +14,14 @@ export default function Account() {
   const { data: user, isPending } = useMe();
   const logout = useLogout();
 
+  // Signing out also clears the user; don't treat that as "please sign in".
+  const signingOut = logout.isPending || logout.isSuccess;
+
   useEffect(() => {
-    if (!isPending && !user) navigate("/sign-in?redirect=/account", { replace: true });
-  }, [isPending, user, navigate]);
+    if (!isPending && !user && !signingOut) {
+      navigate("/sign-in?redirect=/account", { replace: true });
+    }
+  }, [isPending, user, signingOut, navigate]);
 
   if (isPending || !user) {
     return (
