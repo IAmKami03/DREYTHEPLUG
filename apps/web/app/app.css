@@ -36,8 +36,21 @@
 }
 
 @utility bg-brand-gradient {
-  /* Brand gradient: deep blue bottom-left to sky blue top-right. */
+  /* Brand gradient: deep blue bottom-left to sky blue top-right. Decorative use. */
   background-image: linear-gradient(to top right, var(--color-primary), var(--color-accent));
+}
+
+@utility bg-brand-gradient-strong {
+  /*
+   * Brand gradient under a 60% deep-blue layer, for small white text (sale tags,
+   * checkout button). Worst-case contrast at the sky-blue end is about 4.6:1 (WCAG AA).
+   */
+  background-image:
+    linear-gradient(
+      color-mix(in srgb, var(--color-primary) 60%, transparent),
+      color-mix(in srgb, var(--color-primary) 60%, transparent)
+    ),
+    linear-gradient(to top right, var(--color-primary), var(--color-accent));
 }
 
 @layer base {

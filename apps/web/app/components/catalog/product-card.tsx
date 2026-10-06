@@ -1,0 +1,70 @@
+import { Link } from "react-router";
+import type { ProductSummary } from "@dtp/shared";
+import { ConditionBadge, RatingStars, SaleBadge } from "./badges";
+import { Price } from "./price";
+import { ProductImage } from "./product-image";
+
+export function ProductCard({
+  product,
+  priority = false,
+}: {
+  product: ProductSummary;
+  priority?: boolean;
+}) {
+  const onSale = product.compareAtPrice !== undefined;
+  return (
+    <article className="group relative flex h-full flex-col overflow-hidden rounded-[var(--radius-card)] border border-line bg-white transition-shadow hover:shadow-md">
+      <div className="relative">
+        <ProductImage
+          image={product.image}
+          alt={product.name}
+          categorySlug={product.category.slug}
+          sizes="(min-width: 1280px) 290px, (min-width: 768px) 33vw, 50vw"
+          priority={priority}
+        />
+        <div className="absolute top-2 left-2 flex flex-wrap gap-1">
+          <ConditionBadge condition={product.condition} />
+          {onSale && <SaleBadge />}
+        </div>
+      </div>
+      <div className="flex flex-1 flex-col gap-1.5 p-3 sm:p-4">
+        <p className="text-xs font-medium tracking-wide text-muted uppercase">
+          {product.brand.name}
+        </p>
+        <h3 className="line-clamp-2 text-sm font-semibold text-ink sm:text-base">
+          {/* Whole card is clickable via the stretched link. */}
+          <Link to={`/product/${product.slug}`} className="after:absolute after:inset-0">
+            {product.name}
+          </Link>
+        </h3>
+        {product.ratingCount > 0 && (
+          <RatingStars rating={product.ratingAvg} count={product.ratingCount} />
+        )}
+        <div className="mt-auto pt-1">
+          <Price amount={product.minPrice} compareAt={product.compareAtPrice} />
+          {!product.inStock && (
+            <p className="mt-1 text-xs font-semibold text-danger">Out of stock</p>
+          )}
+        </div>
+      </div>
+    </article>
+  );
+}
+
+export function ProductGrid({
+  products,
+  priorityCount = 0,
+}: {
+  products: ProductSummary[];
+  priorityCount?: number;
+}) {
+  return (
+    <ul className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 xl:grid-cols-4">
+      {products.map((p, i) => (
+        <li key={p.id}>
+          <ProductCard product={p} priority={i < priorityCount} />
+        </li>
+      ))}
+    </ul>
+  );
+}

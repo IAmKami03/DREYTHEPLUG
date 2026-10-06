@@ -15,7 +15,7 @@ const base =
 
 const variants: Record<Variant, string> = {
   primary: "bg-primary text-white hover:bg-primary-hover",
-  gradient: "bg-brand-gradient text-white shadow-sm hover:opacity-95",
+  gradient: "bg-brand-gradient-strong text-white shadow-sm hover:opacity-95",
   outline: "border border-primary text-primary hover:bg-surface",
   ghost: "text-ink hover:bg-surface",
   // For use on blue / gradient backgrounds.

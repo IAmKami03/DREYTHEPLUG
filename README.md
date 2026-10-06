@@ -31,11 +31,30 @@ The storefront calls the API at `/api`, which Vite proxies to `API_PROXY_TARGET`
 (and a Vercel rewrite forwards to Render in production). Keeping the API on the same origin is
 what lets the httpOnly `SameSite=Lax` auth cookies work, including during server rendering.
 
-Create the first admin account:
+Load the sample catalogue (6 categories, 15 brands, 35 products; **replaces** existing catalogue data):
+
+```bash
+npm run seed -w @dtp/api
+```
+
+Create the first admin account, then sign in and open `/admin`:
 
 ```bash
 ADMIN_PASSWORD='choose-a-strong-one' npm run create-admin -w @dtp/api -- --email you@example.com --name "Your Name"
 ```
+
+### Catalogue notes
+
+- **Images** upload straight from the browser to Cloudinary with a signature from the API, so
+  files never pass through the Render server. Without `CLOUDINARY_*` keys you can still add
+  images by pasting an https link. Sample products have no photos; the store shows a neutral
+  placeholder until you add them.
+- **Search** uses MongoDB's text index by default (`SEARCH_MODE=text`). On Atlas, create the
+  search index with `npm run search:index -w @dtp/api` (or paste
+  `apps/api/src/modules/catalog/atlas-search-index.json` into the Atlas UI), then set
+  `SEARCH_MODE=atlas` for typo-tolerant, as-you-type results.
+- **CSV import** lives at `/admin/products/import`, with a downloadable template. It always
+  checks the file first and shows problems by row before anything is saved.
 
 ## Scripts
 

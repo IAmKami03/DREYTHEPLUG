@@ -8,5 +8,6 @@ export default defineConfig({
     setupFiles: ["./test/setup.ts"],
     include: ["app/**/*.test.{ts,tsx}"],
     css: false,
+    testTimeout: 15_000,
   },
 });

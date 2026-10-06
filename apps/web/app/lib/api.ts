@@ -12,10 +12,9 @@ export class ApiError extends Error {
   }
 }
 
-type Json = Record<string, unknown> | unknown[];
-
 interface RequestOptions extends Omit<RequestInit, "body"> {
-  body?: Json;
+  /** Any JSON-serialisable value. */
+  body?: unknown;
   /** Internal: prevents an infinite refresh loop. */
   _retried?: boolean;
 }
