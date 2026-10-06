@@ -12,7 +12,9 @@ import { connectDB, disconnectDB } from "../config/db.js";
 import { ProductModel } from "../modules/catalog/product.model.js";
 import { ReviewModel } from "../modules/catalog/review.model.js";
 import { BrandModel, CategoryModel } from "../modules/catalog/taxonomy.models.js";
-import { seedBrands, seedCategories, seedProducts } from "./seed-data.js";
+import { CouponModel } from "../modules/checkout/coupon.model.js";
+import { DeliveryZoneModel } from "../modules/checkout/delivery-zone.model.js";
+import { seedBrands, seedCategories, seedDeliveryZones, seedProducts } from "./seed-data.js";
 
 export async function seedCatalog(): Promise<{ products: number }> {
   await Promise.all([
@@ -75,6 +77,34 @@ export async function seedCatalog(): Promise<{ products: number }> {
   return { products: seedProducts.length };
 }
 
+/** Sample delivery zones and a welcome coupon. Replaces existing zones; keeps used coupons. */
+export async function seedCheckout(): Promise<void> {
+  await DeliveryZoneModel.deleteMany({});
+  await DeliveryZoneModel.insertMany(
+    seedDeliveryZones.map((z, i) => ({
+      ...z,
+      fee: toMinorUnits(z.fee),
+      sortOrder: i,
+      isActive: true,
+    })),
+  );
+  await CouponModel.updateOne(
+    { code: "WELCOME10" },
+    {
+      $setOnInsert: {
+        code: "WELCOME10",
+        description: "10% off your first order (max ₦20,000)",
+        type: "percent",
+        value: 10,
+        minSubtotal: toMinorUnits(50_000),
+        maxDiscount: toMinorUnits(20_000),
+        isActive: true,
+      },
+    },
+    { upsert: true },
+  );
+}
+
 // Run only when executed directly (the tests import seedCatalog).
 if (process.argv[1]?.replace(/\\/g, "/").endsWith("scripts/seed.ts")) {
   if (env.isProduction && !process.argv.includes("--force")) {
@@ -85,8 +115,9 @@ if (process.argv[1]?.replace(/\\/g, "/").endsWith("scripts/seed.ts")) {
   await connectDB(env.MONGO_URI);
   await ProductModel.syncIndexes();
   const { products } = await seedCatalog();
+  await seedCheckout();
   console.warn(
-    `Seeded ${seedCategories.length} categories, ${seedBrands.length} brands and ${products} products.`,
+    `Seeded ${seedCategories.length} categories, ${seedBrands.length} brands, ${products} products, ${seedDeliveryZones.length} delivery zones and the WELCOME10 coupon.`,
   );
   await disconnectDB();
 }

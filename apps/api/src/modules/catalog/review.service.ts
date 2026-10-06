@@ -1,6 +1,7 @@
 import type { Types } from "mongoose";
 import type { Paginated, Review, ReviewInput } from "@dtp/shared";
 import { conflict, notFound } from "../../lib/errors.js";
+import { OrderModel } from "../orders/order.model.js";
 import { UserModel } from "../users/user.model.js";
 import { ProductModel } from "./product.model.js";
 import { ReviewModel } from "./review.model.js";
@@ -71,8 +72,13 @@ export async function createReview(
       rating: input.rating,
       title: input.title ?? "",
       body: input.body,
-      // Set from order history once orders exist (Phase 3).
-      verifiedPurchase: false,
+      verifiedPurchase: Boolean(
+        await OrderModel.exists({
+          user: user._id,
+          paymentStatus: "paid",
+          "items.product": product,
+        }),
+      ),
     });
   } catch (err) {
     if ((err as { code?: number }).code === 11000) {

@@ -10,11 +10,19 @@ import { logger } from "./lib/logger.js";
 import { requireRole } from "./middleware/auth.js";
 import { errorHandler, notFoundHandler } from "./middleware/error.js";
 import { originCheck } from "./middleware/origin-check.js";
-import { createAuthLimiter, createGlobalLimiter } from "./middleware/rate-limit.js";
+import {
+  createAuthLimiter,
+  createCheckoutLimiter,
+  createGlobalLimiter,
+} from "./middleware/rate-limit.js";
 import { sanitizeRequest } from "./middleware/sanitize.js";
 import { authRouter } from "./modules/auth/auth.routes.js";
 import { adminCatalogRouter } from "./modules/catalog/admin-catalog.routes.js";
 import { catalogRouter } from "./modules/catalog/catalog.routes.js";
+import { checkoutRouter } from "./modules/checkout/checkout.routes.js";
+import { jobsRouter } from "./modules/jobs/jobs.routes.js";
+import { adminOrdersRouter } from "./modules/orders/admin-orders.routes.js";
+import { ordersRouter } from "./modules/orders/orders.routes.js";
 import { adminUploadsRouter } from "./modules/uploads/uploads.routes.js";
 
 declare module "express-serve-static-core" {
@@ -27,6 +35,7 @@ declare module "express-serve-static-core" {
 export interface AppOptions {
   rateLimitMax?: number;
   authRateLimitMax?: number;
+  checkoutRateLimitMax?: number;
 }
 
 export function createApp(options: AppOptions = {}): Application {
@@ -81,6 +90,13 @@ export function createApp(options: AppOptions = {}): Application {
   v1.use(createGlobalLimiter(options.rateLimitMax ?? env.RATE_LIMIT_MAX));
   v1.use("/auth", authRouter(authLimiter));
   v1.use("/catalog", catalogRouter());
+  v1.use(checkoutRouter());
+  v1.use(
+    ordersRouter(
+      createCheckoutLimiter(options.checkoutRateLimitMax ?? env.CHECKOUT_RATE_LIMIT_MAX),
+    ),
+  );
+  v1.use(jobsRouter());
 
   const admin = Router();
   admin.use(...requireRole("staff", "admin"));
@@ -89,6 +105,7 @@ export function createApp(options: AppOptions = {}): Application {
   });
   admin.use(adminCatalogRouter());
   admin.use(adminUploadsRouter());
+  admin.use(adminOrdersRouter());
   v1.use("/admin", admin);
 
   app.use(API_PREFIX, v1);

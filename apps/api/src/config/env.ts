@@ -41,6 +41,7 @@ const envSchema = z.object({
 
   RATE_LIMIT_MAX: z.coerce.number().int().positive().default(300),
   AUTH_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(10),
+  CHECKOUT_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(20),
 
   CURRENCY: z.string().length(3).default("NGN"),
   CURRENCY_LOCALE: z.string().default("en-NG"),
@@ -53,6 +54,14 @@ const envSchema = z.object({
   // "atlas" uses MongoDB Atlas Search; "text" uses the built-in text index (local dev).
   SEARCH_MODE: z.enum(["atlas", "text"]).default("text"),
   ATLAS_SEARCH_INDEX: z.string().default("products"),
+
+  // Paystack stays off until Phase 5 is complete and this is set to true.
+  PAYSTACK_ENABLED: booleanFlag.transform((v) => v ?? false),
+
+  // Shared secret for scheduled jobs (order expiry). Sent as the x-jobs-secret header.
+  JOBS_SECRET: optionalString.pipe(
+    z.string().min(24, "JOBS_SECRET must be at least 24 characters").optional(),
+  ),
 
   BREVO_API_KEY: optionalString,
   EMAIL_FROM_ADDRESS: z.email().default("orders@example.com"),

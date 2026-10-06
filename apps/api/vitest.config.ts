@@ -23,6 +23,8 @@ export default defineConfig({
       CLOUDINARY_API_KEY: "123456789",
       CLOUDINARY_API_SECRET: "test-cloudinary-secret",
       SEARCH_MODE: "text",
+      JOBS_SECRET: "test-jobs-secret-at-least-24-chars",
+      CHECKOUT_RATE_LIMIT_MAX: "10000",
     },
   },
 });

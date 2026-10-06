@@ -66,6 +66,18 @@ export const errorHandler: ErrorRequestHandler = (err: unknown, req, res, _next)
         fields: { [field]: `That ${field} is already in use.` },
       },
     };
+  } else if ((err as { name?: string })?.name === "MulterError") {
+    const tooBig = e?.code === "LIMIT_FILE_SIZE";
+    status = tooBig ? 413 : 400;
+    body = {
+      error: {
+        code: tooBig ? "FILE_TOO_LARGE" : "BAD_UPLOAD",
+        message: tooBig
+          ? "That file is too large. The limit is 5 MB."
+          : "Upload one file using the 'file' field.",
+        fields: { file: tooBig ? "File is larger than 5 MB" : "Invalid upload" },
+      },
+    };
   } else if (e?.message === "Not allowed by CORS") {
     status = 403;
     body = { error: { code: "CORS_REJECTED", message: "Origin not allowed." } };

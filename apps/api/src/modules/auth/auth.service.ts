@@ -5,6 +5,7 @@ import { conflict, unauthorized, badRequest } from "../../lib/errors.js";
 import { logger } from "../../lib/logger.js";
 import { sendEmail } from "../email/mailer.js";
 import { passwordResetEmail, welcomeEmail } from "../email/templates.js";
+import { businessInfo, getSettings } from "../settings/settings.service.js";
 import { UserModel, type UserDoc } from "../users/user.model.js";
 import { SessionModel } from "./session.model.js";
 import {
@@ -68,7 +69,7 @@ export async function register(input: RegisterInput, userAgent?: string) {
   const tokens = await issueTokens(user, randomToken(16), userAgent);
   void sendEmail({
     to: { email: user.email, name: user.name },
-    ...welcomeEmail(user.name),
+    ...welcomeEmail(user.name, businessInfo(await getSettings())),
     tags: ["welcome"],
   });
   return { user, tokens };
@@ -146,7 +147,7 @@ export async function requestPasswordReset(email: string): Promise<void> {
   );
   await sendEmail({
     to: { email: user.email, name: user.name },
-    ...passwordResetEmail(user.name, token),
+    ...passwordResetEmail(user.name, token, businessInfo(await getSettings())),
     tags: ["password-reset"],
   });
 }

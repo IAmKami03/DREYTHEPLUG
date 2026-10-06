@@ -44,6 +44,29 @@ export const seedBrands = [
   "Nintendo",
 ].map((name, i) => ({ name, slug: name.toLowerCase(), sortOrder: i }));
 
+/** Sample delivery zones (fees in naira). Edit them in the dashboard. */
+export const seedDeliveryZones = [
+  {
+    name: "Lagos Mainland",
+    description: "Ikeja, Yaba, Surulere, Maryland and nearby",
+    fee: 3_000,
+    eta: "1–2 working days",
+  },
+  {
+    name: "Lagos Island",
+    description: "Lekki, VI, Ikoyi, Ajah",
+    fee: 4_000,
+    eta: "1–2 working days",
+  },
+  { name: "Abuja", description: "FCT", fee: 6_000, eta: "2–4 working days" },
+  {
+    name: "Other states",
+    description: "Nationwide by courier",
+    fee: 8_000,
+    eta: "3–7 working days",
+  },
+];
+
 interface SeedVariant {
   sku: string;
   storage?: string;
