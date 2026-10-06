@@ -8,7 +8,7 @@ export async function nextSequence(name: string, session?: ClientSession): Promi
   const doc = await CounterModel.findOneAndUpdate(
     { _id: name },
     { $inc: { seq: 1 } },
-    { upsert: true, new: true, session },
+    { upsert: true, returnDocument: "after", session },
   ).lean();
   return doc!.seq;
 }

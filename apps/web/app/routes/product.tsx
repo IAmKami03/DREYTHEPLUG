@@ -6,6 +6,7 @@ import { ConditionBadge, RatingStars, SaleBadge } from "~/components/catalog/bad
 import { Breadcrumbs } from "~/components/catalog/breadcrumbs";
 import { Price } from "~/components/catalog/price";
 import { ProductGrid } from "~/components/catalog/product-card";
+import { AddToCart } from "~/components/product/add-to-cart";
 import { Gallery } from "~/components/product/gallery";
 import { Reviews } from "~/components/product/reviews";
 import { SpecsTable } from "~/components/product/specs-table";
@@ -17,7 +18,7 @@ import { formatPrice } from "~/lib/money";
 import { seo } from "~/lib/seo";
 import { serverApi } from "~/lib/server-api.server";
 import { site, whatsappLink } from "~/lib/site";
-import { initialVariant } from "~/lib/variants";
+import { initialVariant, variantLabel } from "~/lib/variants";
 import type { Route } from "./+types/product";
 
 export async function loader({ params }: Route.LoaderArgs) {
@@ -83,10 +84,8 @@ export default function ProductPage({ loaderData, params }: Route.ComponentProps
     { name: product.category.name, path: `/category/${product.category.slug}` },
     { name: product.name, path },
   ];
-  const variantLabel = variant
-    ? [variant.storage, variant.ram, variant.colour].filter(Boolean).join(" / ")
-    : "";
-  const whatsappMessage = `Hi Dreytheplug, I'm interested in the ${product.name}${variantLabel ? ` (${variantLabel})` : ""}: ${site.url}${path}`;
+  const label = variant ? variantLabel(variant) : "";
+  const whatsappMessage = `Hi Dreytheplug, I'm interested in the ${product.name}${label ? ` (${label})` : ""}: ${site.url}${path}`;
 
   return (
     <>
@@ -143,17 +142,16 @@ export default function ProductPage({ loaderData, params }: Route.ComponentProps
               onSelect={selectVariant}
             />
 
-            <div className="flex flex-col gap-3 sm:flex-row">
-              <a
-                href={whatsappLink(site.whatsappNumber, whatsappMessage)}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-xl border border-primary px-6 font-semibold text-primary hover:bg-surface"
-              >
-                <MessageCircle className="size-5" aria-hidden="true" />
-                Ask about this on WhatsApp
-              </a>
-            </div>
+            <AddToCart key={variant?.id} product={product} variant={variant} />
+            <a
+              href={whatsappLink(site.whatsappNumber, whatsappMessage)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex h-12 items-center justify-center gap-2 rounded-xl border border-primary px-6 font-semibold text-primary hover:bg-surface"
+            >
+              <MessageCircle className="size-5" aria-hidden="true" />
+              Ask about this on WhatsApp
+            </a>
 
             <ul className="grid gap-3 rounded-[var(--radius-card)] bg-surface p-4 text-sm sm:grid-cols-2">
               <li className="flex items-start gap-2">

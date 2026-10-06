@@ -21,12 +21,12 @@ export async function makeProduct(
     BrandModel.findOneAndUpdate(
       { slug: "testbrand" },
       { name: "TestBrand", slug: "testbrand" },
-      { upsert: true, new: true },
+      { upsert: true, returnDocument: "after" },
     ),
     CategoryModel.findOneAndUpdate(
       { slug: "phones" },
       { name: "Phones", slug: "phones" },
-      { upsert: true, new: true },
+      { upsert: true, returnDocument: "after" },
     ),
   ]);
   const doc = new ProductModel({

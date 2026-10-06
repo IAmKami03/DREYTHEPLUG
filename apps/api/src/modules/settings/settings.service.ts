@@ -8,7 +8,7 @@ export async function getSettings(): Promise<Settings> {
   const doc = await SettingsModel.findOneAndUpdate(
     { key: "store" },
     { $setOnInsert: { key: "store" } },
-    { upsert: true, new: true, setDefaultsOnInsert: true },
+    { upsert: true, returnDocument: "after", setDefaultsOnInsert: true },
   ).lean<Settings>();
   return doc!;
 }

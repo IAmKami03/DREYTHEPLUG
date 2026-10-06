@@ -107,7 +107,7 @@ describe("placing an order (bank transfer)", () => {
     const res = await placeOrder(app, { items: [item(product)], deliveryMethod: "delivery" });
     expect(res.status).toBe(400);
     expect(Object.keys(res.body.error.fields)).toEqual(
-      expect.arrayContaining(["deliveryZoneId", "address.line1"]),
+      expect.arrayContaining(["deliveryZoneId", "address"]),
     );
   });
 

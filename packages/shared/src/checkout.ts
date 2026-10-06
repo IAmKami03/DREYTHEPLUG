@@ -172,58 +172,57 @@ const nigerianPhone = z
   .trim()
   .regex(/^\+?[0-9 ()-]{7,20}$/, "Enter a valid phone number");
 
-export const addressSchema = z.object({
-  line1: z
-    .string({ error: "Enter your street address" })
-    .trim()
-    .min(3, "Enter your street address")
-    .max(120),
-  line2: z.string().trim().max(120).optional(),
-  city: z
-    .string({ error: "Enter your city or area" })
-    .trim()
-    .min(2, "Enter your city or area")
-    .max(60),
-  state: z.string({ error: "Enter your state" }).trim().min(2, "Enter your state").max(60),
-  landmark: z.string().trim().max(120).optional(),
-});
+export const addressSchema = z.object(
+  {
+    line1: z
+      .string({ error: "Enter your street address" })
+      .trim()
+      .min(3, "Enter your street address")
+      .max(120),
+    line2: z.string().trim().max(120).optional(),
+    city: z
+      .string({ error: "Enter your city or area" })
+      .trim()
+      .min(2, "Enter your city or area")
+      .max(60),
+    state: z.string({ error: "Enter your state" }).trim().min(2, "Enter your state").max(60),
+    landmark: z.string().trim().max(120).optional(),
+  },
+  { error: "Enter your delivery address" },
+);
 export type Address = z.infer<typeof addressSchema>;
 
-export const placeOrderSchema = z
-  .object({
-    items: cartItemsSchema.min(1, "Your cart is empty"),
-    customer: z.object({
-      name: z.string({ error: "Enter your name" }).trim().min(2, "Enter your name").max(80),
-      email: emailSchema,
-      phone: nigerianPhone,
-    }),
-    deliveryMethod: z.enum(DELIVERY_METHODS),
-    deliveryZoneId: objectIdSchema.optional(),
-    address: addressSchema.optional(),
-    couponCode: couponCodeSchema.optional(),
-    paymentMethod: z.enum(PAYMENT_METHODS),
-    notes: z.string().trim().max(500).optional(),
-    /** Lets the customer confirm they saw the final total (guards against silent price changes). */
-    expectedTotal: z.number().int().min(0),
-  })
-  .superRefine((o, ctx) => {
-    if (o.deliveryMethod === "delivery") {
-      if (!o.deliveryZoneId) {
-        ctx.addIssue({
-          code: "custom",
-          path: ["deliveryZoneId"],
-          message: "Choose a delivery area",
-        });
-      }
-      if (!o.address) {
-        ctx.addIssue({
-          code: "custom",
-          path: ["address", "line1"],
-          message: "Enter your delivery address",
-        });
-      }
-    }
-  });
+const orderBase = z.object({
+  items: cartItemsSchema.min(1, "Your cart is empty"),
+  customer: z.object({
+    name: z.string({ error: "Enter your name" }).trim().min(2, "Enter your name").max(80),
+    email: emailSchema,
+    phone: nigerianPhone,
+  }),
+  couponCode: couponCodeSchema.optional(),
+  paymentMethod: z.enum(PAYMENT_METHODS),
+  notes: z.string().trim().max(500).optional(),
+  /** Lets the customer confirm they saw the final total (guards against silent price changes). */
+  expectedTotal: z.number().int().min(0),
+});
+
+/**
+ * A union on deliveryMethod (not a refinement) so that "choose a delivery
+ * area" is reported together with every other field error, not only after
+ * the rest of the form is valid.
+ */
+export const placeOrderSchema = z.discriminatedUnion("deliveryMethod", [
+  orderBase.extend({
+    deliveryMethod: z.literal("delivery"),
+    deliveryZoneId: z.string({ error: "Choose a delivery area" }).pipe(objectIdSchema),
+    address: addressSchema,
+  }),
+  orderBase.extend({
+    deliveryMethod: z.literal("pickup"),
+    deliveryZoneId: z.undefined().optional(),
+    address: z.undefined().optional(),
+  }),
+]);
 export type PlaceOrderInput = z.input<typeof placeOrderSchema>;
 
 export interface OrderLine {

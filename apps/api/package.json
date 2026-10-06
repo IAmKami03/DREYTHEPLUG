@@ -13,7 +13,8 @@
     "create-admin": "tsx src/scripts/create-admin.ts",
     "seed": "tsx src/scripts/seed.ts",
     "search:index": "tsx src/scripts/create-search-index.ts",
-    "receipt:preview": "tsx src/scripts/receipt-preview.ts"
+    "receipt:preview": "tsx src/scripts/receipt-preview.ts",
+    "e2e:api": "tsx src/scripts/e2e-server.ts"
   },
   "dependencies": {
     "@dtp/shared": "*",

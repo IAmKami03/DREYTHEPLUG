@@ -276,7 +276,7 @@ export async function expireOverdueOrders(
           },
         },
       },
-      { new: true },
+      { returnDocument: "after" },
     );
     if (!order) continue; // someone else got there first (or it was just paid)
     await returnReservedStock(order);
@@ -399,7 +399,7 @@ export async function markOrderPaid(
             },
           },
         },
-        { new: true, session },
+        { returnDocument: "after", session },
       );
       if (!paid) throw conflict("This order was updated by someone else. Please refresh.");
       for (const line of fresh.items) {
@@ -460,7 +460,7 @@ export async function cancelUnpaidOrder(
         },
       },
     },
-    { new: true },
+    { returnDocument: "after" },
   );
   if (!order) {
     const exists = await OrderModel.exists({ _id: orderId });
@@ -508,7 +508,7 @@ export async function attachTransferProof(
         },
       },
     },
-    { new: true },
+    { returnDocument: "after" },
   );
   if (!updated) throw conflict("This order isn't waiting for a bank transfer.");
   const settings = await getSettings();

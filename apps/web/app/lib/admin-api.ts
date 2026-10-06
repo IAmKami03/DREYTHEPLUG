@@ -1,7 +1,14 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type {
+  AdminOrder,
   AdminProduct,
   Category,
+  Coupon,
+  CouponInput,
+  DeliveryZone,
+  DeliveryZoneInput,
+  FulfilmentStatus,
+  PaymentStatus,
   Paginated,
   ProductInput,
   ProductStatus,
@@ -106,3 +113,80 @@ export function useImportCsv() {
     },
   });
 }
+
+/* ---------------- Orders ---------------- */
+
+export interface AdminOrdersQuery {
+  q?: string;
+  paymentStatus?: PaymentStatus;
+  fulfilmentStatus?: FulfilmentStatus;
+  page?: number;
+}
+
+export function useAdminOrders(query: AdminOrdersQuery) {
+  return useQuery({
+    queryKey: ["admin", "orders", query],
+    queryFn: () => api<Paginated<AdminOrder>>(`/admin/orders?${qs({ ...query, limit: 25 })}`),
+    placeholderData: keepPreviousData,
+    refetchInterval: 60_000,
+  });
+}
+
+export function useAdminOrder(id: string) {
+  return useQuery({
+    queryKey: ["admin", "order", id],
+    queryFn: () => api<AdminOrder>(`/admin/orders/${id}`),
+  });
+}
+
+function useOrderAction<T>(id: string, path: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: T) =>
+      api<AdminOrder>(`/admin/orders/${id}/${path}`, { method: "POST", body }),
+    onSuccess: (order) => {
+      qc.setQueryData(["admin", "order", id], order);
+      void qc.invalidateQueries({ queryKey: ["admin", "orders"] });
+    },
+  });
+}
+
+export const useConfirmPayment = (id: string) =>
+  useOrderAction<{ note?: string }>(id, "confirm-payment");
+export const useCancelOrder = (id: string) => useOrderAction<{ reason: string }>(id, "cancel");
+
+export async function fetchTransferProofUrl(id: string) {
+  return api<{ url: string; expiresAt: string }>(`/admin/orders/${id}/transfer-proof`);
+}
+
+/* ---------------- Delivery zones & coupons ---------------- */
+
+function crud<T, I>(resource: "delivery-zones" | "coupons") {
+  return {
+    useList: () =>
+      useQuery({
+        queryKey: ["admin", resource],
+        queryFn: () => api<{ items: T[] }>(`/admin/${resource}`).then((r) => r.items),
+      }),
+    useSave: () => {
+      const qc = useQueryClient();
+      return useMutation({
+        mutationFn: ({ id, input }: { id?: string; input: I }) =>
+          id
+            ? api<T>(`/admin/${resource}/${id}`, { method: "PUT", body: input })
+            : api<T>(`/admin/${resource}`, { method: "POST", body: input }),
+        onSuccess: () => void qc.invalidateQueries({ queryKey: ["admin", resource] }),
+      });
+    },
+    useDelete: () => {
+      const qc = useQueryClient();
+      return useMutation({
+        mutationFn: (id: string) => api<void>(`/admin/${resource}/${id}`, { method: "DELETE" }),
+        onSuccess: () => void qc.invalidateQueries({ queryKey: ["admin", resource] }),
+      });
+    },
+  };
+}
+
+export const deliveryZonesApi = crud<DeliveryZone, DeliveryZoneInput>("delivery-zones");
+export const couponsApi = crud<Coupon, CouponInput>("coupons");

@@ -71,3 +71,10 @@ export function optionState(
   if (exact.length === 0) return "unavailable";
   return exact.some((v) => v.stock > 0) ? "available" : "out_of_stock";
 }
+
+/** "256GB / 8GB / Blue" — matches the label the API puts on orders. */
+export function variantLabel(v: Pick<Variant, Dimension>): string {
+  return OPTION_DIMENSIONS.map((d) => v[d])
+    .filter(Boolean)
+    .join(" / ");
+}

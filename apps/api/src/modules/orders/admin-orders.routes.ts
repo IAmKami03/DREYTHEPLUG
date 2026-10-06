@@ -133,7 +133,7 @@ export function adminOrdersRouter(): Router {
       const zone = await DeliveryZoneModel.findByIdAndUpdate(
         req.params.id,
         req.body as DeliveryZoneInput,
-        { new: true },
+        { returnDocument: "after" },
       );
       if (!zone) throw notFound();
       res.json(toDeliveryZone(zone));

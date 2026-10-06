@@ -7,7 +7,10 @@ import {
   LoaderCircle,
   Menu,
   Package,
+  ShoppingBag,
   Tags,
+  TicketPercent,
+  Truck,
   Upload,
   X,
 } from "lucide-react";
@@ -56,10 +59,13 @@ export const meta = () => seo({ title: "Dashboard", noindex: true });
 
 const nav = [
   { to: "/admin", label: "Overview", Icon: LayoutDashboard, end: true },
+  { to: "/admin/orders", label: "Orders", Icon: ShoppingBag, end: false },
   { to: "/admin/products", label: "Products", Icon: Package, end: false },
   { to: "/admin/products/import", label: "CSV import", Icon: Upload, end: true },
   { to: "/admin/categories", label: "Categories", Icon: FolderTree, end: true },
   { to: "/admin/brands", label: "Brands", Icon: Tags, end: true },
+  { to: "/admin/delivery-zones", label: "Delivery zones", Icon: Truck, end: true },
+  { to: "/admin/coupons", label: "Discount codes", Icon: TicketPercent, end: true },
 ];
 
 export default function AdminLayout({ loaderData }: Route.ComponentProps) {

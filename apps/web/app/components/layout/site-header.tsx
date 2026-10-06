@@ -4,6 +4,7 @@ import { Heart, Menu, ShieldCheck, ShoppingCart, Truck, User, X } from "lucide-r
 import { useMe } from "~/lib/auth";
 import { cn } from "~/lib/cn";
 import { mainCategories } from "~/lib/nav";
+import { cartCount as cartCountOf, useCartStore } from "~/stores/cart";
 import { useUiStore } from "~/stores/ui";
 import { Container } from "../ui/container";
 import { Logo } from "./logo";
@@ -41,7 +42,7 @@ export function SiteHeader() {
     closeMobileMenu();
   }, [location.pathname, closeMobileMenu]);
 
-  const cartCount = 0; // Wired to the cart store in Phase 3.
+  const cartItems = useCartStore((s) => cartCountOf(s.lines));
 
   return (
     // Solid white: the logo file has a white background, so a translucent header would show its edges.
@@ -92,12 +93,12 @@ export function SiteHeader() {
             <Link
               to="/cart"
               className={cn(iconLink, "inline-flex")}
-              aria-label={`Cart, ${cartCount} items`}
+              aria-label={`Cart, ${cartItems} item${cartItems === 1 ? "" : "s"}`}
             >
               <ShoppingCart className="size-6" aria-hidden="true" />
-              {cartCount > 0 && (
+              {cartItems > 0 && (
                 <span className="absolute top-1 right-1 min-w-5 rounded-full bg-primary px-1 text-center text-[11px] leading-5 font-bold text-white">
-                  {cartCount}
+                  {cartItems > 99 ? "99+" : cartItems}
                 </span>
               )}
             </Link>

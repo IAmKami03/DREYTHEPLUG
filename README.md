@@ -31,7 +31,7 @@ The storefront calls the API at `/api`, which Vite proxies to `API_PROXY_TARGET`
 (and a Vercel rewrite forwards to Render in production). Keeping the API on the same origin is
 what lets the httpOnly `SameSite=Lax` auth cookies work, including during server rendering.
 
-Load the sample catalogue (6 categories, 15 brands, 35 products; **replaces** existing catalogue data):
+Load the sample catalogue, delivery zones and a WELCOME10 coupon (**replaces** existing catalogue data):
 
 ```bash
 npm run seed -w @dtp/api
@@ -41,6 +41,20 @@ Create the first admin account, then sign in and open `/admin`:
 
 ```bash
 ADMIN_PASSWORD='choose-a-strong-one' npm run create-admin -w @dtp/api -- --email you@example.com --name "Your Name"
+```
+
+### Local database
+
+Placing orders uses MongoDB **transactions** (so stock can never be oversold), which need a replica
+set. A free MongoDB Atlas cluster works out of the box. For a local `mongod`, start it as a
+single-node replica set once:
+
+```bash
+mongod --replSet rs0 --dbpath ./data
+```
+
+```bash
+mongosh --eval "rs.initiate()"
 ```
 
 ### Catalogue notes
@@ -58,15 +72,16 @@ ADMIN_PASSWORD='choose-a-strong-one' npm run create-admin -w @dtp/api -- --email
 
 ## Scripts
 
-| Command                | What it does                                                     |
-| ---------------------- | ---------------------------------------------------------------- |
-| `npm run dev`          | API and web together, with reload                                |
-| `npm run lint`         | ESLint across the repo                                           |
-| `npm run format`       | Prettier (Tailwind classes sorted)                               |
-| `npm run typecheck`    | TypeScript strict mode in every workspace                        |
-| `npm test`             | Vitest in every workspace                                        |
-| `npm run build`        | Production builds of the API (tsup) and web (React Router)       |
-| `npm run brand:assets` | Regenerate logo, favicon and app-icon files from `assets/images` |
+| Command                | What it does                                                               |
+| ---------------------- | -------------------------------------------------------------------------- |
+| `npm run dev`          | API and web together, with reload                                          |
+| `npm run lint`         | ESLint across the repo                                                     |
+| `npm run format`       | Prettier (Tailwind classes sorted)                                         |
+| `npm run typecheck`    | TypeScript strict mode in every workspace                                  |
+| `npm test`             | Vitest in every workspace                                                  |
+| `npm run build`        | Production builds of the API (tsup) and web (React Router)                 |
+| `npm run test:e2e`     | Playwright: browse → cart → bank-transfer checkout → admin confirms → paid |
+| `npm run brand:assets` | Regenerate logo, favicon and app-icon files from `assets/images`           |
 
 ### API tests and MongoDB
 
@@ -80,3 +95,15 @@ Logo files live in `assets/images/`. `npm run brand:assets` only crops their whi
 resizes them into `apps/web/public/brand/`; the artwork is never redrawn. Colours and fonts are
 Tailwind tokens in `apps/web/app/app.css` (mirrored in `packages/shared/src/brand.ts` for emails
 and PDFs).
+
+### Orders and payments
+
+- **Bank transfer** is the live payment method. Bank details, the payment window (default 24 h)
+  and order-alert emails are store settings (placeholders until the settings page in Phase 4).
+- Unpaid transfers are cancelled and their stock released when their window passes. This runs
+  whenever an order is read, and every 15 minutes via `.github/workflows/expire-orders.yml`,
+  which calls `POST /api/v1/jobs/expire-orders` with the `JOBS_SECRET` header. Add the
+  `API_BASE_URL` and `JOBS_SECRET` repository secrets to switch it on.
+- Receipts are PDFs generated on demand; preview the design with
+  `npm run receipt:preview -w @dtp/api -- receipt.pdf`.
+- Without `BREVO_API_KEY`, emails are written to the API log instead of being sent.
