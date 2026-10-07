@@ -17,6 +17,8 @@ export default [
       route("orders/:id", "routes/admin/order-detail.tsx"),
       route("delivery-zones", "routes/admin/delivery-zones.tsx"),
       route("coupons", "routes/admin/coupons.tsx"),
+      route("customers", "routes/admin/customers.tsx"),
+      route("settings", "routes/admin/settings.tsx"),
     ]),
   ]),
 
@@ -29,11 +31,20 @@ export default [
     route("cart", "routes/cart.tsx"),
     route("checkout", "routes/checkout.tsx"),
     route("order/:ref", "routes/order.tsx"),
+    route("track-order", "routes/track-order.tsx"),
     route("sign-in", "routes/sign-in.tsx"),
     route("sign-up", "routes/sign-up.tsx"),
     route("forgot-password", "routes/forgot-password.tsx"),
     route("reset-password", "routes/reset-password.tsx"),
-    route("account", "routes/account.tsx"),
+    ...prefix("account", [
+      layout("routes/account/layout.tsx", [
+        index("routes/account/overview.tsx"),
+        route("orders", "routes/account/orders.tsx"),
+        route("wishlist", "routes/account/wishlist.tsx"),
+        route("addresses", "routes/account/addresses.tsx"),
+        route("details", "routes/account/details.tsx"),
+      ]),
+    ]),
     route("*", "routes/not-found.tsx"),
   ]),
 ] satisfies RouteConfig;

@@ -7,11 +7,13 @@ import {
   LoaderCircle,
   Menu,
   Package,
+  Settings,
   ShoppingBag,
   Tags,
   TicketPercent,
   Truck,
   Upload,
+  Users,
   X,
 } from "lucide-react";
 import { ADMIN_ROLES, type PublicUser } from "@dtp/shared";
@@ -60,13 +62,19 @@ export const meta = () => seo({ title: "Dashboard", noindex: true });
 const nav = [
   { to: "/admin", label: "Overview", Icon: LayoutDashboard, end: true },
   { to: "/admin/orders", label: "Orders", Icon: ShoppingBag, end: false },
+  { to: "/admin/customers", label: "Customers", Icon: Users, end: true },
   { to: "/admin/products", label: "Products", Icon: Package, end: false },
   { to: "/admin/products/import", label: "CSV import", Icon: Upload, end: true },
   { to: "/admin/categories", label: "Categories", Icon: FolderTree, end: true },
   { to: "/admin/brands", label: "Brands", Icon: Tags, end: true },
   { to: "/admin/delivery-zones", label: "Delivery zones", Icon: Truck, end: true },
   { to: "/admin/coupons", label: "Discount codes", Icon: TicketPercent, end: true },
+  { to: "/admin/settings", label: "Settings", Icon: Settings, end: true, adminOnly: true },
 ];
+
+export interface AdminContext {
+  user: PublicUser;
+}
 
 export default function AdminLayout({ loaderData }: Route.ComponentProps) {
   const { user } = loaderData;
@@ -77,22 +85,24 @@ export default function AdminLayout({ loaderData }: Route.ComponentProps) {
 
   const links = (
     <nav aria-label="Dashboard" className="flex flex-col gap-1 p-3">
-      {nav.map(({ to, label, Icon, end }) => (
-        <NavLink
-          key={to}
-          to={to}
-          end={end}
-          className={({ isActive }) =>
-            cn(
-              "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium",
-              isActive ? "bg-primary text-white" : "text-ink hover:bg-surface",
-            )
-          }
-        >
-          <Icon className="size-5" aria-hidden="true" />
-          {label}
-        </NavLink>
-      ))}
+      {nav
+        .filter((item) => !item.adminOnly || user.role === "admin")
+        .map(({ to, label, Icon, end }) => (
+          <NavLink
+            key={to}
+            to={to}
+            end={end}
+            className={({ isActive }) =>
+              cn(
+                "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium",
+                isActive ? "bg-primary text-white" : "text-ink hover:bg-surface",
+              )
+            }
+          >
+            <Icon className="size-5" aria-hidden="true" />
+            {label}
+          </NavLink>
+        ))}
       <NavLink
         to="/"
         className="mt-4 flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-muted hover:bg-surface"
@@ -138,7 +148,7 @@ export default function AdminLayout({ loaderData }: Route.ComponentProps) {
       </aside>
 
       <main className="min-w-0 p-4 sm:p-6 lg:p-8">
-        <Outlet context={{ user }} />
+        <Outlet context={{ user } satisfies AdminContext} />
       </main>
     </div>
   );

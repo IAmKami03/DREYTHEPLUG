@@ -1,32 +1,32 @@
 import { useEffect, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { CircleCheck, CircleX, Download, LoaderCircle, PackageCheck } from "lucide-react";
-import { API_PREFIX, PAYMENT_METHOD_LABELS, type ApiErrorBody, type OrderView } from "@dtp/shared";
+import {
+  CircleCheck,
+  CircleX,
+  Download,
+  ExternalLink,
+  LoaderCircle,
+  PackageCheck,
+  Undo2,
+} from "lucide-react";
+import { API_PREFIX, PAYMENT_METHOD_LABELS, type OrderView } from "@dtp/shared";
 import { BankTransferPanel } from "~/components/checkout/bank-transfer-panel";
 import { FulfilmentBadge, PaymentBadge } from "~/components/checkout/order-status";
 import { Totals } from "~/components/checkout/totals";
 import { ProductImage } from "~/components/catalog/product-image";
+import { OrderProgress } from "~/components/orders/order-progress";
 import { Alert } from "~/components/ui/alert";
 import { Button, ButtonLink } from "~/components/ui/button";
 import { Container } from "~/components/ui/container";
 import { ApiError, api } from "~/lib/api";
 import { formatPrice } from "~/lib/money";
 import { orderHeaders, orderToken, rememberOrderToken } from "~/lib/order-access";
+import { downloadReceipt, responseError } from "~/lib/receipt";
 import { seo } from "~/lib/seo";
 import { site, whatsappLink } from "~/lib/site";
 
 export const meta = () => seo({ title: "Your order", noindex: true });
-
-async function apiError(res: Response): Promise<ApiError> {
-  const body = (await res.json().catch(() => null)) as ApiErrorBody | null;
-  return new ApiError(
-    res.status,
-    body?.error.code ?? "HTTP_ERROR",
-    body?.error.message ?? "Something went wrong.",
-    body?.error.fields,
-  );
-}
 
 export default function OrderPage() {
   const { ref = "" } = useParams();
@@ -70,24 +70,18 @@ export default function OrderPage() {
       headers: orderHeaders(token),
       body,
     });
-    if (!res.ok) throw await apiError(res);
+    if (!res.ok) throw await responseError(res);
     qc.setQueryData(["order", reference, token], (await res.json()) as OrderView);
   }
 
-  async function downloadReceipt() {
+  const [receiptError, setReceiptError] = useState<string | null>(null);
+  async function getReceipt() {
     setDownloading(true);
+    setReceiptError(null);
     try {
-      const res = await fetch(`${API_PREFIX}/orders/${reference}/receipt.pdf`, {
-        credentials: "include",
-        headers: orderHeaders(token),
-      });
-      if (!res.ok) throw await apiError(res);
-      const url = URL.createObjectURL(await res.blob());
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `${query.data?.order.receiptNumber ?? reference}.pdf`;
-      a.click();
-      URL.revokeObjectURL(url);
+      await downloadReceipt(reference, query.data?.order.receiptNumber ?? reference, token);
+    } catch (err) {
+      setReceiptError((err as Error).message);
     } finally {
       setDownloading(false);
     }
@@ -131,7 +125,8 @@ export default function OrderPage() {
   const awaitingTransfer =
     order.paymentMethod === "bank_transfer" &&
     ["awaiting_payment", "proof_uploaded"].includes(order.paymentStatus);
-  const cancelled = order.fulfilmentStatus === "cancelled";
+  const cancelled = order.fulfilmentStatus === "cancelled" && order.paymentStatus !== "refunded";
+  const wasPaid = order.paymentStatus === "paid" || order.paymentStatus === "refunded";
 
   return (
     <Container className="max-w-4xl py-8">
@@ -158,24 +153,42 @@ export default function OrderPage() {
         </div>
         <div className="flex gap-2">
           <PaymentBadge status={order.paymentStatus} />
-          <FulfilmentBadge status={order.fulfilmentStatus} />
+          <FulfilmentBadge status={order.fulfilmentStatus} deliveryMethod={order.deliveryMethod} />
         </div>
       </div>
 
       <div className="mt-6 space-y-6">
+        <OrderProgress order={order} />
+
         {awaitingTransfer && bankAccounts && (
           <BankTransferPanel order={order} bankAccounts={bankAccounts} onUpload={uploadProof} />
         )}
 
-        {order.paymentStatus === "paid" && (
+        {order.refund && (
+          <div className="rounded-[var(--radius-card)] bg-surface p-5 text-sm">
+            <p className="flex items-center gap-2 font-semibold text-primary">
+              <Undo2 className="size-5" aria-hidden="true" />
+              {formatPrice(order.refund.amount)} refunded on{" "}
+              {new Date(order.refund.at).toLocaleDateString("en-NG", { dateStyle: "medium" })}
+            </p>
+            {order.refund.reason && <p className="mt-2 text-ink">{order.refund.reason}</p>}
+          </div>
+        )}
+
+        {wasPaid && (
           <div className="flex flex-wrap items-center justify-between gap-4 rounded-[var(--radius-card)] bg-success/10 p-5">
             <p className="flex items-center gap-2 font-semibold text-success">
               <CircleCheck className="size-5" aria-hidden="true" />
               Payment confirmed{order.receiptNumber ? ` · Receipt ${order.receiptNumber}` : ""}
             </p>
-            <Button variant="outline" onClick={() => void downloadReceipt()} loading={downloading}>
+            <Button variant="outline" onClick={() => void getReceipt()} loading={downloading}>
               <Download className="size-4" aria-hidden="true" /> Download receipt
             </Button>
+            {receiptError && (
+              <p role="alert" className="w-full text-sm text-danger">
+                {receiptError}
+              </p>
+            )}
           </div>
         )}
 
@@ -280,12 +293,25 @@ export default function OrderPage() {
                   )}
                 </address>
               )}
-              {order.trackingNumber && (
-                <p className="mt-3 flex items-center gap-2 text-ink">
-                  <PackageCheck className="size-4 text-secondary" aria-hidden="true" />
-                  {order.carrier ? `${order.carrier}: ` : "Tracking: "}
-                  {order.trackingNumber}
-                </p>
+              {order.carrier && (
+                <div className="mt-3 text-ink">
+                  <p className="flex items-center gap-2">
+                    <PackageCheck className="size-4 shrink-0 text-secondary" aria-hidden="true" />
+                    {order.carrier}
+                    {order.trackingNumber ? `: ${order.trackingNumber}` : ""}
+                  </p>
+                  {order.trackingUrl && (
+                    <a
+                      href={order.trackingUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="mt-1 inline-flex items-center gap-1 font-semibold text-primary hover:underline"
+                    >
+                      Track delivery <ExternalLink className="size-3.5" aria-hidden="true" />
+                      <span className="sr-only">(opens in a new tab)</span>
+                    </a>
+                  )}
+                </div>
               )}
             </div>
             <div className="rounded-[var(--radius-card)] border border-line bg-white p-5">

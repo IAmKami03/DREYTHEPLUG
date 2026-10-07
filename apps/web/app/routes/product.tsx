@@ -7,6 +7,7 @@ import { Breadcrumbs } from "~/components/catalog/breadcrumbs";
 import { Price } from "~/components/catalog/price";
 import { ProductGrid } from "~/components/catalog/product-card";
 import { AddToCart } from "~/components/product/add-to-cart";
+import { WishlistButton } from "~/components/product/wishlist-button";
 import { Gallery } from "~/components/product/gallery";
 import { Reviews } from "~/components/product/reviews";
 import { SpecsTable } from "~/components/product/specs-table";
@@ -65,6 +66,9 @@ function StockStatus({ variant }: { variant: Variant | undefined }) {
 
 export default function ProductPage({ loaderData, params }: Route.ComponentProps) {
   const { product, related } = loaderData;
+  // The wishlist stores card data, so build the card view of this product.
+  const { images, ...rest } = product;
+  const summary: ProductSummary = { ...rest, ...(images[0] ? { image: images[0] } : {}) };
   const [searchParams, setSearchParams] = useSearchParams();
   const [variant, setVariant] = useState(() =>
     initialVariant(product.variants, searchParams.get("sku")),
@@ -143,15 +147,18 @@ export default function ProductPage({ loaderData, params }: Route.ComponentProps
             />
 
             <AddToCart key={variant?.id} product={product} variant={variant} />
-            <a
-              href={whatsappLink(site.whatsappNumber, whatsappMessage)}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex h-12 items-center justify-center gap-2 rounded-xl border border-primary px-6 font-semibold text-primary hover:bg-surface"
-            >
-              <MessageCircle className="size-5" aria-hidden="true" />
-              Ask about this on WhatsApp
-            </a>
+            <div className="flex gap-3">
+              <a
+                href={whatsappLink(site.whatsappNumber, whatsappMessage)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-xl border border-primary px-4 font-semibold text-primary hover:bg-surface"
+              >
+                <MessageCircle className="size-5" aria-hidden="true" />
+                Ask on WhatsApp
+              </a>
+              <WishlistButton product={summary} variant="full" />
+            </div>
 
             <ul className="grid gap-3 rounded-[var(--radius-card)] bg-surface p-4 text-sm sm:grid-cols-2">
               <li className="flex items-start gap-2">

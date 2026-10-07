@@ -4,7 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { CheckoutSettings, Quote } from "@dtp/shared";
+import type { CheckoutSettings, PublicUser, Quote, SavedAddress } from "@dtp/shared";
 import { useCartStore } from "~/stores/cart";
 import CheckoutPage from "./checkout";
 
@@ -69,8 +69,14 @@ const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
 
 let orderResponse: () => Response;
+let signedIn: PublicUser | null = null;
+let savedAddresses: SavedAddress[] = [];
 const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
-  if (url.endsWith("/auth/me")) return json(401, { error: { code: "UNAUTHORIZED", message: "x" } });
+  if (url.endsWith("/auth/me"))
+    return signedIn
+      ? json(200, { user: signedIn })
+      : json(401, { error: { code: "UNAUTHORIZED", message: "x" } });
+  if (url.endsWith("/account/addresses")) return json(200, { items: savedAddresses });
   if (url.endsWith("/auth/refresh"))
     return json(401, { error: { code: "UNAUTHORIZED", message: "x" } });
   if (url.endsWith("/checkout/settings")) return json(200, settings);
@@ -104,6 +110,8 @@ const orderBody = () => {
 beforeEach(() => {
   vi.stubGlobal("fetch", fetchMock);
   fetchMock.mockClear();
+  signedIn = null;
+  savedAddresses = [];
   orderResponse = () =>
     json(201, { order: { reference: "DTP-24A7K9" }, accessToken: "tok123", bankAccounts: [] });
   useCartStore.setState({
@@ -225,5 +233,59 @@ describe("CheckoutPage", () => {
     await user.click(await screen.findByRole("button", { name: /Place order/ }));
     expect(await screen.findByText(/Only 1 of iPhone 15 available/)).toBeInTheDocument();
     expect(useCartStore.getState().lines).toHaveLength(1);
+  });
+});
+
+describe("CheckoutPage for signed-in customers", () => {
+  const ada: PublicUser = {
+    id: ID("d"),
+    name: "Ada Obi",
+    email: "ada@example.com",
+    phone: "08031234567",
+    role: "customer",
+    createdAt: "2026-01-01T00:00:00Z",
+  };
+  const office: SavedAddress = {
+    id: ID("e"),
+    label: "Office",
+    fullName: "Ada Obi",
+    phone: "08031234567",
+    line1: "1 Broad Street",
+    city: "Lagos Island",
+    state: "Lagos",
+    isDefault: true,
+  };
+
+  it("fills in the default saved address and doesn't save it again", async () => {
+    signedIn = ada;
+    savedAddresses = [office];
+    const user = userEvent.setup();
+    renderCheckout();
+    expect(await screen.findByDisplayValue("1 Broad Street")).toBeInTheDocument();
+    expect(screen.getByLabelText("Full name")).toHaveValue("Ada Obi");
+    expect(screen.queryByLabelText("Save this address to my account")).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("radio", { name: /Lagos Mainland/ }));
+    await user.click(await screen.findByRole("button", { name: /Place order · ₦903,000/ }));
+    await waitFor(() =>
+      expect(orderBody()).toMatchObject({
+        customer: { email: "ada@example.com" },
+        address: { line1: "1 Broad Street", city: "Lagos Island", state: "Lagos" },
+      }),
+    );
+    expect(orderBody().saveAddress).toBeUndefined();
+  });
+
+  it("offers to save a new address, ticked by default for a first address", async () => {
+    signedIn = ada;
+    const user = userEvent.setup();
+    renderCheckout();
+    await user.click(await screen.findByRole("radio", { name: /Lagos Mainland/ }));
+    await user.type(screen.getByLabelText("Street address"), "12 Allen Avenue");
+    await user.type(screen.getByLabelText("City / area"), "Ikeja");
+    await user.selectOptions(screen.getByLabelText("State", { exact: true }), "Lagos");
+    expect(screen.getByLabelText("Save this address to my account")).toBeChecked();
+    await user.click(await screen.findByRole("button", { name: /Place order/ }));
+    await waitFor(() => expect(orderBody().saveAddress).toBe(true));
   });
 });

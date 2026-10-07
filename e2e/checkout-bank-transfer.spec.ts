@@ -7,7 +7,7 @@ const shot = (page: Page, name: string) =>
 // Created by apps/api/src/scripts/e2e-server.ts (test-only account).
 const ADMIN = { email: "e2e.admin@dreytheplug.test", password: "E2eAdminPass1" };
 
-test("browse → cart → bank-transfer checkout → admin confirms → order shows paid", async ({
+test("browse → cart → bank-transfer checkout → admin confirms → paid → shipped → tracked", async ({
   page,
   browser,
 }) => {
@@ -79,6 +79,19 @@ test("browse → cart → bank-transfer checkout → admin confirms → order sh
   admin.once("dialog", (d) => void d.accept());
   await admin.getByRole("button", { name: "Confirm payment received" }).click();
   await expect(admin.getByText(/Receipt RCP-\d{4}-\d{6}/)).toBeVisible();
+
+  // 6b. Ship it with tracking (the customer is emailed).
+  await admin.getByLabel("Courier or rider").fill("GIG Logistics");
+  await admin.getByLabel("Tracking number (optional)").fill("GIG-778899");
+  await admin.getByRole("button", { name: "Mark as shipped" }).click();
+  await expect(admin.getByText("Shipped with GIG Logistics (tracking GIG-778899)")).toBeVisible();
+  await shot(admin, "4b-admin-order-shipped");
+
+  // 6c. The overview shows the sale.
+  await admin.goto("/admin");
+  await expect(admin.getByRole("heading", { name: "Needs attention" })).toBeVisible();
+  await expect(admin.getByText("Paid orders")).toBeVisible();
+  await shot(admin, "4c-admin-overview");
   await adminContext.close();
 
   // 7. The customer's order page now shows it as paid, with a receipt to download.
@@ -88,4 +101,25 @@ test("browse → cart → bank-transfer checkout → admin confirms → order sh
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "Download receipt" }).click();
   expect((await download).suggestedFilename()).toMatch(/^RCP-\d{4}-\d{6}\.pdf$/);
+
+  // 8. Anyone with the reference and email can track it, without seeing personal details.
+  const tracker = await browser.newContext({ ...devicesPixel(page) });
+  const track = await tracker.newPage();
+  await track.goto("/track-order");
+  await track.getByLabel("Order reference").fill(reference.toLowerCase());
+  await track.getByLabel("Email").fill("NGOZI.E2E@example.com");
+  await track.getByRole("button", { name: "Track order" }).click();
+  await expect(
+    track.getByText("Shipped with GIG Logistics · Tracking number GIG-778899"),
+  ).toBeVisible();
+  await expect(track.getByText("Shipped (done)")).toBeAttached();
+  await expect(track.getByText("5 Admiralty Way")).toHaveCount(0);
+  await shot(track, "6-track-order");
+  await tracker.close();
 });
+
+/** Same viewport as the test's page, so screenshots match. */
+function devicesPixel(page: Page) {
+  const size = page.viewportSize();
+  return size ? { viewport: size, isMobile: true, hasTouch: true } : {};
+}

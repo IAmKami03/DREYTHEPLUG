@@ -1,26 +1,269 @@
-import { useState } from "react";
-import { Link, useParams } from "react-router";
-import { ArrowLeft, CircleCheck, Eye, Mail, Phone, XCircle } from "lucide-react";
-import { PAYMENT_METHOD_LABELS } from "@dtp/shared";
-import { PageHeader, Panel, inputClass } from "~/components/admin/ui";
+import { useState, type FormEvent } from "react";
+import { Link, useOutletContext, useParams } from "react-router";
+import {
+  ArrowLeft,
+  CircleCheck,
+  Eye,
+  Mail,
+  PackageCheck,
+  Phone,
+  Store,
+  Truck,
+  Undo2,
+  XCircle,
+} from "lucide-react";
+import {
+  PAYMENT_METHOD_LABELS,
+  fulfilmentUpdateSchema,
+  nextFulfilmentSteps,
+  type AdminOrder,
+} from "@dtp/shared";
+import { FieldError, Label, PageHeader, Panel, inputClass } from "~/components/admin/ui";
 import { FulfilmentBadge, PaymentBadge } from "~/components/checkout/order-status";
 import { Totals } from "~/components/checkout/totals";
 import { Alert } from "~/components/ui/alert";
 import { Button } from "~/components/ui/button";
 import {
   fetchTransferProofUrl,
+  useAddOrderNote,
   useAdminOrder,
   useCancelOrder,
   useConfirmPayment,
+  useRefundOrder,
+  useUpdateFulfilment,
 } from "~/lib/admin-api";
 import { cn } from "~/lib/cn";
+import { parseForm, type FieldErrors } from "~/lib/form";
 import { formatPrice } from "~/lib/money";
+import type { AdminContext } from "./layout";
 
 const when = (iso: string) =>
   new Date(iso).toLocaleString("en-NG", { dateStyle: "medium", timeStyle: "short" });
 
+function FulfilmentPanel({ order }: { order: AdminOrder }) {
+  const update = useUpdateFulfilment(order.id);
+  const [errors, setErrors] = useState<FieldErrors>({});
+  const steps = nextFulfilmentSteps(order);
+  const pickup = order.deliveryMethod === "pickup";
+  if (steps.length === 0) return null;
+
+  function ship(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const { data, errors: fieldErrors } = parseForm(fulfilmentUpdateSchema, {
+      status: "shipped",
+      ...Object.fromEntries(new FormData(e.currentTarget)),
+    });
+    if (fieldErrors) return setErrors(fieldErrors);
+    setErrors({});
+    update.mutate(data);
+  }
+
+  const confirmStep = (status: "ready_for_pickup" | "delivered", question: string) => {
+    if (window.confirm(question)) update.mutate({ status });
+  };
+  const busy = (status: string) => update.isPending && update.variables?.status === status;
+
+  return (
+    <Panel title="Fulfilment" className="border-2 border-primary">
+      {update.error && (
+        <div className="mb-4">
+          <Alert tone="error">{update.error.message}</Alert>
+        </div>
+      )}
+      {steps.includes("shipped") && (
+        <form onSubmit={ship} noValidate className="grid gap-3 sm:grid-cols-2">
+          <p className="text-sm text-muted sm:col-span-2">
+            When the parcel leaves the store, add the courier (and tracking, if any). The customer
+            is emailed straight away.
+          </p>
+          <div className="sm:col-span-2">
+            <Label htmlFor="carrier">Courier or rider</Label>
+            <input
+              id="carrier"
+              name="carrier"
+              placeholder="e.g. GIG Logistics, or the rider's name and number"
+              aria-invalid={errors.carrier ? true : undefined}
+              className={inputClass}
+            />
+            <FieldError message={errors.carrier} />
+          </div>
+          <div>
+            <Label htmlFor="trackingNumber">Tracking number (optional)</Label>
+            <input id="trackingNumber" name="trackingNumber" className={inputClass} />
+          </div>
+          <div>
+            <Label htmlFor="trackingUrl">Tracking link (optional)</Label>
+            <input
+              id="trackingUrl"
+              name="trackingUrl"
+              type="url"
+              placeholder="https://"
+              aria-invalid={errors.trackingUrl ? true : undefined}
+              className={inputClass}
+            />
+            <FieldError message={errors.trackingUrl} />
+          </div>
+          <div className="sm:col-span-2">
+            <Button type="submit" loading={busy("shipped")}>
+              <Truck className="size-4" aria-hidden="true" /> Mark as shipped
+            </Button>
+          </div>
+        </form>
+      )}
+      <div
+        className={cn(
+          "flex flex-wrap gap-2",
+          steps.includes("shipped") && "mt-4 border-t border-line pt-4",
+        )}
+      >
+        {steps.includes("ready_for_pickup") && (
+          <Button
+            loading={busy("ready_for_pickup")}
+            onClick={() =>
+              confirmStep("ready_for_pickup", "Tell the customer their order is ready for pickup?")
+            }
+          >
+            <Store className="size-4" aria-hidden="true" /> Ready for pickup
+          </Button>
+        )}
+        {steps.includes("delivered") && (
+          <Button
+            variant={steps.length > 1 ? "outline" : "primary"}
+            loading={busy("delivered")}
+            onClick={() =>
+              confirmStep(
+                "delivered",
+                pickup
+                  ? "Mark this order as collected by the customer?"
+                  : "Mark this order as delivered?",
+              )
+            }
+          >
+            <PackageCheck className="size-4" aria-hidden="true" />
+            {pickup
+              ? "Mark as collected"
+              : steps.length > 1
+                ? "Handed over in person"
+                : "Mark as delivered"}
+          </Button>
+        )}
+      </div>
+    </Panel>
+  );
+}
+
+function RefundPanel({ order }: { order: AdminOrder }) {
+  const refund = useRefundOrder(order.id);
+  const delivered = order.fulfilmentStatus === "delivered";
+  const [open, setOpen] = useState(false);
+  const [reason, setReason] = useState("");
+  const [reference, setReference] = useState("");
+  const [restock, setRestock] = useState(!delivered);
+
+  return (
+    <Panel title={delivered ? "Refund" : "Cancel and refund"}>
+      {!open ? (
+        <Button variant="danger-ghost" onClick={() => setOpen(true)}>
+          <Undo2 className="size-4" aria-hidden="true" /> Refund {formatPrice(order.total)}
+        </Button>
+      ) : (
+        <div className="space-y-3 text-sm">
+          <p className="rounded-lg bg-surface p-3">
+            Send {formatPrice(order.total)} back to the customer from your bank app first, then
+            record it here. {delivered ? "" : "The order will be cancelled. "}The customer is
+            emailed.
+          </p>
+          <div>
+            <Label htmlFor="refund-reason">Reason (sent to the customer)</Label>
+            <textarea
+              id="refund-reason"
+              rows={2}
+              value={reason}
+              onChange={(e) => setReason(e.target.value)}
+              className={cn(inputClass, "h-auto py-2")}
+            />
+          </div>
+          <div>
+            <Label htmlFor="refund-reference">Bank transfer reference (internal, optional)</Label>
+            <input
+              id="refund-reference"
+              value={reference}
+              onChange={(e) => setReference(e.target.value)}
+              className={inputClass}
+            />
+          </div>
+          <label className="flex items-center gap-2">
+            <input
+              type="checkbox"
+              checked={restock}
+              onChange={(e) => setRestock(e.target.checked)}
+              className="size-4 accent-primary"
+            />
+            Put the items back in stock (untick for faulty returns)
+          </label>
+          {refund.error && <Alert tone="error">{refund.error.message}</Alert>}
+          <div className="flex flex-wrap gap-2">
+            <Button
+              variant="danger"
+              loading={refund.isPending}
+              disabled={reason.trim().length < 3}
+              onClick={() => {
+                if (window.confirm(`Record a refund of ${formatPrice(order.total)}?`)) {
+                  refund.mutate({
+                    reason: reason.trim(),
+                    restock,
+                    ...(reference.trim() ? { reference: reference.trim() } : {}),
+                  });
+                }
+              }}
+            >
+              Record refund
+            </Button>
+            <Button variant="ghost" onClick={() => setOpen(false)}>
+              Back
+            </Button>
+          </div>
+        </div>
+      )}
+    </Panel>
+  );
+}
+
+function NoteForm({ orderId }: { orderId: string }) {
+  const add = useAddOrderNote(orderId);
+  const [message, setMessage] = useState("");
+  return (
+    <form
+      className="mt-5 border-t border-line pt-4"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (!message.trim()) return;
+        add.mutate({ message: message.trim() }, { onSuccess: () => setMessage("") });
+      }}
+    >
+      <label htmlFor="order-note" className="mb-1 block text-sm font-medium">
+        Internal note (customers never see these)
+      </label>
+      <div className="flex flex-col gap-2 sm:flex-row">
+        <input
+          id="order-note"
+          value={message}
+          maxLength={500}
+          onChange={(e) => setMessage(e.target.value)}
+          className={inputClass}
+        />
+        <Button type="submit" variant="outline" size="sm" className="h-10" loading={add.isPending}>
+          Add note
+        </Button>
+      </div>
+      {add.error && <p className="mt-1 text-sm text-danger">{add.error.message}</p>}
+    </form>
+  );
+}
+
 export default function AdminOrderDetail() {
   const { id = "" } = useParams();
+  const { user } = useOutletContext<AdminContext>();
   const { data: order, isPending, error } = useAdminOrder(id);
   const confirm = useConfirmPayment(id);
   const cancel = useCancelOrder(id);
@@ -68,7 +311,10 @@ export default function AdminOrderDetail() {
         actions={
           <div className="flex gap-2">
             <PaymentBadge status={order.paymentStatus} />
-            <FulfilmentBadge status={order.fulfilmentStatus} />
+            <FulfilmentBadge
+              status={order.fulfilmentStatus}
+              deliveryMethod={order.deliveryMethod}
+            />
           </div>
         }
       >
@@ -146,6 +392,22 @@ export default function AdminOrderDetail() {
             </Panel>
           )}
 
+          <FulfilmentPanel order={order} />
+
+          {order.refund && (
+            <Panel title="Refunded">
+              <p className="text-sm">
+                {formatPrice(order.refund.amount)} on {when(order.refund.at)}
+                {order.refund.by ? ` by ${order.refund.by}` : ""}
+              </p>
+              <p className="mt-1 text-sm text-muted">
+                {order.refund.reason}
+                {order.refund.reference ? ` · Ref ${order.refund.reference}` : ""}
+                {order.refund.restocked ? " · Items returned to stock" : " · Not restocked"}
+              </p>
+            </Panel>
+          )}
+
           <Panel title="Items">
             <ul className="divide-y divide-line text-sm">
               {order.items.map((l) => (
@@ -183,7 +445,14 @@ export default function AdminOrderDetail() {
                     aria-hidden="true"
                   />
                   <div>
-                    <p className="font-medium">{h.message || h.status}</p>
+                    <p className="font-medium">
+                      {h.type === "note" && (
+                        <span className="mr-1 rounded bg-warning/10 px-1.5 py-0.5 text-xs font-semibold text-warning">
+                          Internal note
+                        </span>
+                      )}
+                      {h.message || h.status}
+                    </p>
                     <p className="text-xs text-muted">
                       {when(h.at)}
                       {h.by ? ` · ${h.by}` : ""}
@@ -192,6 +461,7 @@ export default function AdminOrderDetail() {
                 </li>
               ))}
             </ol>
+            <NoteForm orderId={order.id} />
           </Panel>
         </div>
 
@@ -243,12 +513,35 @@ export default function AdminOrderDetail() {
                 </span>
               </address>
             )}
+            {order.carrier && (
+              <p className="mt-3 text-sm">
+                <strong>Shipped with</strong> {order.carrier}
+                {order.trackingNumber ? ` · ${order.trackingNumber}` : ""}
+                {order.trackingUrl && (
+                  <>
+                    {" · "}
+                    <a
+                      href={order.trackingUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-semibold text-primary hover:underline"
+                    >
+                      Tracking link
+                    </a>
+                  </>
+                )}
+              </p>
+            )}
             {order.notes && (
               <p className="mt-3 rounded-lg bg-surface p-3 text-sm">
                 <strong>Note:</strong> {order.notes}
               </p>
             )}
           </Panel>
+
+          {order.paymentStatus === "paid" &&
+            order.paymentMethod === "bank_transfer" &&
+            user.role === "admin" && <RefundPanel order={order} />}
 
           {canCancel && (
             <Panel title="Cancel order">

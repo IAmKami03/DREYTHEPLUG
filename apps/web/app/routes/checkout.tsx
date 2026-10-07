@@ -9,6 +9,8 @@ import {
   type DeliveryMethod,
   type PaymentMethod,
   type PlacedOrder,
+  MAX_SAVED_ADDRESSES,
+  type SavedAddress,
 } from "@dtp/shared";
 import { ProductImage } from "~/components/catalog/product-image";
 import { QuoteIssues } from "~/components/checkout/quote-issues";
@@ -17,6 +19,7 @@ import { Alert } from "~/components/ui/alert";
 import { Button } from "~/components/ui/button";
 import { Container } from "~/components/ui/container";
 import { Field } from "~/components/ui/field";
+import { useAddresses } from "~/lib/account";
 import { ApiError, api } from "~/lib/api";
 import { useMe } from "~/lib/auth";
 import { useCheckoutSettings, useQuote } from "~/lib/cart";
@@ -28,6 +31,24 @@ import { seo } from "~/lib/seo";
 import { toCartItems, useCartStore } from "~/stores/cart";
 
 export const meta = () => seo({ title: "Checkout", noindex: true });
+
+interface AddressFields {
+  line1: string;
+  line2: string;
+  city: string;
+  state: string;
+  landmark: string;
+}
+
+const EMPTY_ADDRESS: AddressFields = { line1: "", line2: "", city: "", state: "", landmark: "" };
+
+const addressFields = (a: SavedAddress): AddressFields => ({
+  line1: a.line1,
+  line2: a.line2 ?? "",
+  city: a.city,
+  state: a.state,
+  landmark: a.landmark ?? "",
+});
 
 function Section({ step, title, children }: { step: number; title: string; children: ReactNode }) {
   return (
@@ -117,13 +138,22 @@ export default function CheckoutPage() {
   };
   const [deliveryMethod, setDeliveryMethod] = useState<DeliveryMethod>("delivery");
   const [zoneId, setZoneId] = useState("");
-  const [address, setAddress] = useState({
-    line1: "",
-    line2: "",
-    city: "",
-    state: "",
-    landmark: "",
-  });
+  // Signed-in customers start with their default saved address until they type or pick another.
+  const savedAddresses = useAddresses(Boolean(user)).data ?? [];
+  const [typedAddress, setAddress] = useState<AddressFields | null>(null);
+  const [pickedSavedId, setPickedSavedId] = useState<string | null>(null);
+  const defaultSaved = savedAddresses.find((a) => a.isDefault) ?? savedAddresses[0];
+  const address = typedAddress ?? (defaultSaved ? addressFields(defaultSaved) : EMPTY_ADDRESS);
+  const savedId = pickedSavedId ?? (typedAddress === null && defaultSaved ? defaultSaved.id : "");
+  const [saveChoice, setSaveChoice] = useState<boolean | null>(null);
+  const matchesSaved = savedAddresses.some(
+    (a) =>
+      a.line1.trim().toLowerCase() === address.line1.trim().toLowerCase() &&
+      a.city.trim().toLowerCase() === address.city.trim().toLowerCase() &&
+      a.state === address.state,
+  );
+  const canSave = Boolean(user) && !matchesSaved && savedAddresses.length < MAX_SAVED_ADDRESSES;
+  const saveAddress = canSave && (saveChoice ?? savedAddresses.length === 0);
   const [notes, setNotes] = useState("");
   const [couponInput, setCouponInput] = useState("");
   const [coupon, setCoupon] = useState<string | undefined>();
@@ -193,6 +223,7 @@ export default function CheckoutPage() {
         ? {
             deliveryZoneId: zoneId || undefined,
             address: Object.fromEntries(Object.entries(address).filter(([, v]) => v.trim() !== "")),
+            ...(saveAddress ? { saveAddress: true } : {}),
           }
         : {}),
       ...(coupon && !couponIssue ? { couponCode: coupon } : {}),
@@ -238,6 +269,10 @@ export default function CheckoutPage() {
   }
 
   const fieldError = (path: string) => errors[path];
+  function editAddress(change: Partial<AddressFields>) {
+    setAddress({ ...address, ...change });
+    setPickedSavedId("");
+  }
 
   return (
     <Container className="py-8">
@@ -347,13 +382,37 @@ export default function CheckoutPage() {
                     </p>
                   )}
                 </fieldset>
+                {savedAddresses.length > 0 && (
+                  <div className="flex flex-col gap-1.5">
+                    <label htmlFor="saved-address" className="text-sm font-medium text-ink">
+                      Saved addresses
+                    </label>
+                    <select
+                      id="saved-address"
+                      value={savedId}
+                      onChange={(e) => {
+                        const picked = savedAddresses.find((a) => a.id === e.target.value);
+                        setPickedSavedId(e.target.value);
+                        setAddress(picked ? addressFields(picked) : EMPTY_ADDRESS);
+                      }}
+                      className="h-11 rounded-xl border border-line bg-white px-3 text-base text-ink"
+                    >
+                      {savedAddresses.map((a) => (
+                        <option key={a.id} value={a.id}>
+                          {[a.label, `${a.line1}, ${a.city}`].filter(Boolean).join(" · ")}
+                        </option>
+                      ))}
+                      <option value="">Use a new address</option>
+                    </select>
+                  </div>
+                )}
                 <div className="grid gap-4 sm:grid-cols-2">
                   <Field
                     label="Street address"
                     name="line1"
                     autoComplete="address-line1"
                     value={address.line1}
-                    onChange={(e) => setAddress({ ...address, line1: e.target.value })}
+                    onChange={(e) => editAddress({ line1: e.target.value })}
                     error={fieldError("address.line1")}
                     className="sm:col-span-2"
                   />
@@ -362,7 +421,7 @@ export default function CheckoutPage() {
                     name="line2"
                     autoComplete="address-line2"
                     value={address.line2}
-                    onChange={(e) => setAddress({ ...address, line2: e.target.value })}
+                    onChange={(e) => editAddress({ line2: e.target.value })}
                     className="sm:col-span-2"
                   />
                   <Field
@@ -370,7 +429,7 @@ export default function CheckoutPage() {
                     name="city"
                     autoComplete="address-level2"
                     value={address.city}
-                    onChange={(e) => setAddress({ ...address, city: e.target.value })}
+                    onChange={(e) => editAddress({ city: e.target.value })}
                     error={fieldError("address.city")}
                   />
                   <div className="flex flex-col gap-1.5">
@@ -382,7 +441,7 @@ export default function CheckoutPage() {
                       name="state"
                       autoComplete="address-level1"
                       value={address.state}
-                      onChange={(e) => setAddress({ ...address, state: e.target.value })}
+                      onChange={(e) => editAddress({ state: e.target.value })}
                       aria-invalid={fieldError("address.state") ? true : undefined}
                       className={cn(
                         "h-11 rounded-xl border bg-white px-3 text-base text-ink",
@@ -406,10 +465,21 @@ export default function CheckoutPage() {
                     label="Nearest landmark (optional)"
                     name="landmark"
                     value={address.landmark}
-                    onChange={(e) => setAddress({ ...address, landmark: e.target.value })}
+                    onChange={(e) => editAddress({ landmark: e.target.value })}
                     className="sm:col-span-2"
                   />
                 </div>
+                {canSave && (
+                  <label className="flex items-center gap-2 text-sm">
+                    <input
+                      type="checkbox"
+                      checked={saveAddress}
+                      onChange={(e) => setSaveChoice(e.target.checked)}
+                      className="size-4 accent-primary"
+                    />
+                    Save this address to my account
+                  </label>
+                )}
               </div>
             ) : (
               <p className="mt-4 rounded-xl bg-surface p-4 text-sm">

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { FileCheck2, Search } from "lucide-react";
-import type { PaymentStatus } from "@dtp/shared";
+import type { FulfilmentStatus, PaymentStatus } from "@dtp/shared";
 import { PageHeader, inputClass } from "~/components/admin/ui";
 import { FulfilmentBadge, PaymentBadge } from "~/components/checkout/order-status";
 import { Pagination } from "~/components/catalog/sort-and-pages";
@@ -10,12 +10,20 @@ import { useAdminOrders } from "~/lib/admin-api";
 import { cn } from "~/lib/cn";
 import { formatPrice } from "~/lib/money";
 
-const tabs: { label: string; value?: PaymentStatus }[] = [
+const tabs: {
+  label: string;
+  paymentStatus?: PaymentStatus;
+  fulfilmentStatus?: FulfilmentStatus;
+}[] = [
   { label: "All" },
-  { label: "Proof received", value: "proof_uploaded" },
-  { label: "Awaiting payment", value: "awaiting_payment" },
-  { label: "Paid", value: "paid" },
-  { label: "Expired", value: "expired" },
+  { label: "Proof received", paymentStatus: "proof_uploaded" },
+  { label: "Awaiting payment", paymentStatus: "awaiting_payment" },
+  { label: "To fulfil", paymentStatus: "paid", fulfilmentStatus: "processing" },
+  { label: "Shipped", fulfilmentStatus: "shipped" },
+  { label: "Ready for pickup", fulfilmentStatus: "ready_for_pickup" },
+  { label: "Delivered", fulfilmentStatus: "delivered" },
+  { label: "Refunded", paymentStatus: "refunded" },
+  { label: "Expired", paymentStatus: "expired" },
 ];
 
 const when = (iso: string) =>
@@ -29,10 +37,11 @@ const when = (iso: string) =>
 export default function AdminOrders() {
   const [params, setParams] = useSearchParams();
   const paymentStatus = (params.get("paymentStatus") as PaymentStatus | null) ?? undefined;
+  const fulfilmentStatus = (params.get("fulfilmentStatus") as FulfilmentStatus | null) ?? undefined;
   const q = params.get("q") ?? "";
   const page = Number(params.get("page") ?? 1);
   const [search, setSearch] = useState(q);
-  const { data, isPending, error } = useAdminOrders({ q, paymentStatus, page });
+  const { data, isPending, error } = useAdminOrders({ q, paymentStatus, fulfilmentStatus, page });
 
   const update = (changes: Record<string, string | undefined>) => {
     const next = new URLSearchParams(params);
@@ -61,11 +70,17 @@ export default function AdminOrders() {
               key={t.label}
               type="button"
               role="tab"
-              aria-selected={paymentStatus === t.value}
-              onClick={() => update({ paymentStatus: t.value })}
+              aria-selected={
+                paymentStatus === t.paymentStatus && fulfilmentStatus === t.fulfilmentStatus
+              }
+              onClick={() =>
+                update({ paymentStatus: t.paymentStatus, fulfilmentStatus: t.fulfilmentStatus })
+              }
               className={cn(
                 "rounded-lg px-3 py-1.5 text-sm font-medium whitespace-nowrap",
-                paymentStatus === t.value ? "bg-primary text-white" : "text-ink hover:bg-surface",
+                paymentStatus === t.paymentStatus && fulfilmentStatus === t.fulfilmentStatus
+                  ? "bg-primary text-white"
+                  : "text-ink hover:bg-surface",
               )}
             >
               {t.label}
@@ -167,7 +182,7 @@ export default function AdminOrders() {
                   </span>
                 </td>
                 <td className="px-4 py-3">
-                  <FulfilmentBadge status={o.fulfilmentStatus} />
+                  <FulfilmentBadge status={o.fulfilmentStatus} deliveryMethod={o.deliveryMethod} />
                 </td>
               </tr>
             ))}

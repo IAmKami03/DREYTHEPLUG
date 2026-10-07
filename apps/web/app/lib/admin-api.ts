@@ -1,5 +1,6 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type {
+  AdminCustomer,
   AdminOrder,
   AdminProduct,
   Category,
@@ -8,10 +9,17 @@ import type {
   DeliveryZone,
   DeliveryZoneInput,
   FulfilmentStatus,
+  FulfilmentUpdate,
   PaymentStatus,
   Paginated,
   ProductInput,
   ProductStatus,
+  RefundInput,
+  Role,
+  SalesOverview,
+  SalesRange,
+  StoreSettings,
+  StoreSettingsInput,
   TaxonomyInput,
 } from "@dtp/shared";
 import { api } from "./api";
@@ -154,6 +162,10 @@ function useOrderAction<T>(id: string, path: string) {
 export const useConfirmPayment = (id: string) =>
   useOrderAction<{ note?: string }>(id, "confirm-payment");
 export const useCancelOrder = (id: string) => useOrderAction<{ reason: string }>(id, "cancel");
+export const useUpdateFulfilment = (id: string) =>
+  useOrderAction<FulfilmentUpdate>(id, "fulfilment");
+export const useRefundOrder = (id: string) => useOrderAction<RefundInput>(id, "refund");
+export const useAddOrderNote = (id: string) => useOrderAction<{ message: string }>(id, "notes");
 
 export async function fetchTransferProofUrl(id: string) {
   return api<{ url: string; expiresAt: string }>(`/admin/orders/${id}/transfer-proof`);
@@ -190,3 +202,61 @@ function crud<T, I>(resource: "delivery-zones" | "coupons") {
 
 export const deliveryZonesApi = crud<DeliveryZone, DeliveryZoneInput>("delivery-zones");
 export const couponsApi = crud<Coupon, CouponInput>("coupons");
+
+/* ---------------- Customers ---------------- */
+
+export interface AdminCustomersQuery {
+  q?: string;
+  type?: "all" | "registered" | "guest";
+  sort?: "recent" | "spent" | "orders";
+  page?: number;
+}
+
+export function useAdminCustomers(query: AdminCustomersQuery) {
+  return useQuery({
+    queryKey: ["admin", "customers", query],
+    queryFn: () => api<Paginated<AdminCustomer>>(`/admin/customers?${qs({ ...query, limit: 25 })}`),
+    placeholderData: keepPreviousData,
+  });
+}
+
+export function useSetRole() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ userId, role }: { userId: string; role: Role }) =>
+      api(`/admin/users/${userId}/role`, { method: "PATCH", body: { role } }),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: ["admin", "customers"] }),
+  });
+}
+
+/* ---------------- Sales ---------------- */
+
+export function useSalesOverview(range: SalesRange) {
+  return useQuery({
+    queryKey: ["admin", "sales", range],
+    queryFn: () => api<SalesOverview>(`/admin/reports/sales?range=${range}`),
+    placeholderData: keepPreviousData,
+    refetchInterval: 5 * 60_000,
+  });
+}
+
+/* ---------------- Settings ---------------- */
+
+export function useStoreSettings() {
+  return useQuery({
+    queryKey: ["admin", "settings"],
+    queryFn: () => api<StoreSettings>("/admin/settings"),
+  });
+}
+
+export function useSaveStoreSettings() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: StoreSettingsInput) =>
+      api<StoreSettings>("/admin/settings", { method: "PUT", body: input }),
+    onSuccess: (settings) => {
+      qc.setQueryData(["admin", "settings"], settings);
+      void qc.invalidateQueries({ queryKey: ["checkout-settings"] });
+    },
+  });
+}

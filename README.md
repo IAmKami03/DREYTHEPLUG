@@ -98,8 +98,9 @@ and PDFs).
 
 ### Orders and payments
 
-- **Bank transfer** is the live payment method. Bank details, the payment window (default 24 h)
-  and order-alert emails are store settings (placeholders until the settings page in Phase 4).
+- **Bank transfer** is the live payment method. Bank details, the payment window (default 24 h),
+  free-delivery threshold, pickup and order-alert emails are edited at `/admin/settings`
+  (admins only). Every change to the bank details emails all admins as a security alert.
 - Unpaid transfers are cancelled and their stock released when their window passes. This runs
   whenever an order is read, and every 15 minutes via `.github/workflows/expire-orders.yml`,
   which calls `POST /api/v1/jobs/expire-orders` with the `JOBS_SECRET` header. Add the
@@ -107,3 +108,18 @@ and PDFs).
 - Receipts are PDFs generated on demand; preview the design with
   `npm run receipt:preview -w @dtp/api -- receipt.pdf`.
 - Without `BREVO_API_KEY`, emails are written to the API log instead of being sent.
+
+### Order management and accounts
+
+- **Roles:** staff confirm payments, fulfil orders and add internal notes. Only admins can change
+  settings, record refunds and change roles (at `/admin/customers`).
+- **Fulfilment:** paid orders go processing → shipped (courier + optional tracking) → delivered,
+  or processing → ready for pickup → collected. The customer is emailed at each step.
+- **Refunds** are full refunds recorded after you send the money back from your bank; you choose
+  whether the items go back into stock. Card refunds arrive with Paystack.
+- **Customers** lists everyone with an account or an order, matched by email. Guest orders are not
+  attached to an account created later with the same email, because emails aren't verified.
+- **Sales overview** (`/admin`) uses `STORE_TIMEZONE` (default `Africa/Lagos`) for daily figures.
+- **Customer accounts** (`/account`): order history with receipts, saved addresses (filled in at
+  checkout), wishlist, profile and password. Guests can check progress at `/track-order` with the
+  reference and email; that view shows no address or contact details.

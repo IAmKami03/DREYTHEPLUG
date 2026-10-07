@@ -1,5 +1,6 @@
 import { Link } from "react-router";
 import type { ProductSummary } from "@dtp/shared";
+import { WishlistButton } from "../product/wishlist-button";
 import { ConditionBadge, RatingStars, SaleBadge } from "./badges";
 import { Price } from "./price";
 import { ProductImage } from "./product-image";
@@ -26,6 +27,8 @@ export function ProductCard({
           <ConditionBadge condition={product.condition} />
           {onSale && <SaleBadge />}
         </div>
+        {/* Above the stretched link so it gets its own clicks. */}
+        <WishlistButton product={product} className="absolute top-2 right-2 z-10" />
       </div>
       <div className="flex flex-1 flex-col gap-1.5 p-3 sm:p-4">
         <p className="text-xs font-medium tracking-wide text-muted uppercase">
