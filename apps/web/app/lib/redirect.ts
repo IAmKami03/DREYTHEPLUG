@@ -5,3 +5,8 @@ export function safeRedirect(target: string | null | undefined, fallback = "/acc
   }
   return target;
 }
+
+/** Leaves the site (e.g. for Paystack's checkout). Kept here so tests can intercept it. */
+export function leaveSite(url: string): void {
+  window.location.assign(url);
+}

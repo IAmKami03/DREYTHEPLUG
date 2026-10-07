@@ -32,6 +32,7 @@ function toStoreSettings(s: SettingsWithMeta): StoreSettings {
     },
     orderAlertEmails: s.orderAlertEmails ?? [],
     paystackAvailable: env.paystackReady,
+    paystackTestMode: env.paystackTestMode,
     ...(s.updatedAt ? { updatedAt: s.updatedAt.toISOString() } : {}),
     ...(s.updatedBy ? { updatedBy: s.updatedBy } : {}),
   };

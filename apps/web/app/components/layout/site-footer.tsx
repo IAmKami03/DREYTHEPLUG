@@ -2,6 +2,7 @@ import { Link } from "react-router";
 import { Mail, MapPin, Phone } from "lucide-react";
 import type { IconType } from "react-icons";
 import { SiFacebook, SiInstagram, SiTiktok, SiWhatsapp, SiX } from "react-icons/si";
+import { useCheckoutSettings } from "~/lib/cart";
 import { companyLinks, helpLinks, mainCategories } from "~/lib/nav";
 import { site, whatsappLink } from "~/lib/site";
 import { Container } from "../ui/container";
@@ -40,6 +41,7 @@ function LinkColumn({
 
 export function SiteFooter() {
   const year = new Date().getFullYear();
+  const cardPayments = useCheckoutSettings().data?.paymentMethods.includes("paystack") ?? false;
   return (
     <footer className="mt-16 bg-surface">
       <Container className="grid gap-10 py-12 sm:grid-cols-2 lg:grid-cols-5">
@@ -94,7 +96,11 @@ export function SiteFooter() {
           <p>
             © {year} {site.name}. All rights reserved.
           </p>
-          <p>Pay securely by bank transfer.</p>
+          <p>
+            {cardPayments
+              ? "Pay securely by bank transfer, or by card, bank or USSD with Paystack."
+              : "Pay securely by bank transfer."}
+          </p>
         </Container>
       </div>
     </footer>

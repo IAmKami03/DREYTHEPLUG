@@ -14,6 +14,8 @@ if (process.env.NODE_ENV === "production") {
 
 // Test-only configuration, set before the app reads its environment.
 const PORT = process.env.E2E_API_PORT ?? "4100";
+const PAYSTACK_PORT = Number(process.env.E2E_PAYSTACK_PORT ?? "4101");
+const PAYSTACK_KEY = "sk_test_e2e_fake_paystack_key";
 const WEB_PORT = process.env.E2E_WEB_PORT ?? "5174";
 Object.assign(process.env, {
   NODE_ENV: "development",
@@ -29,6 +31,10 @@ Object.assign(process.env, {
   SEARCH_MODE: "text",
   BREVO_API_KEY: "",
   CLOUDINARY_CLOUD_NAME: "",
+  // Card payments go to a local fake Paystack (real Paystack can't reach localhost webhooks).
+  PAYSTACK_ENABLED: "true",
+  PAYSTACK_SECRET_KEY: PAYSTACK_KEY,
+  PAYSTACK_BASE_URL: `http://127.0.0.1:${PAYSTACK_PORT}`,
 });
 
 export const E2E_ADMIN = { email: "e2e.admin@dreytheplug.test", password: "E2eAdminPass1" };
@@ -57,6 +63,7 @@ await SettingsModel.findOneAndUpdate(
       bankAccounts: [
         { bankName: "E2E Test Bank", accountName: "Dreytheplug E2E", accountNumber: "0123456789" },
       ],
+      paymentMethods: ["bank_transfer", "paystack"],
     },
   },
   { upsert: true, setDefaultsOnInsert: true },
@@ -68,12 +75,20 @@ await UserModel.create({
   passwordHash: await hashPassword(E2E_ADMIN.password),
 });
 
+const { startFakePaystack } = await import("../dev/fake-paystack.js");
+const paystack = await startFakePaystack({
+  port: PAYSTACK_PORT,
+  secretKey: PAYSTACK_KEY,
+  webhookUrl: `http://localhost:${PORT}/api/v1/payments/paystack/webhook`,
+});
+
 const server = createApp().listen(Number(PORT), () => {
   console.warn(`E2E API ready on http://localhost:${PORT}`);
 });
 
 const stop = async () => {
   server.close();
+  await paystack.close();
   await mongoose.disconnect();
   await replSet.stop();
   process.exit(0);

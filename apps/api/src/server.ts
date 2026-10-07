@@ -10,6 +10,17 @@ async function main(): Promise<void> {
   }
   await connectDB(env.MONGO_URI);
 
+  if (env.paystackReady) {
+    const mode = env.paystackTestMode ? "test" : "live";
+    if (env.isProduction === env.paystackTestMode) {
+      logger.warn(
+        `Paystack is using ${mode} keys in ${env.NODE_ENV}. Check PAYSTACK_SECRET_KEY before taking real orders.`,
+      );
+    } else {
+      logger.info(`Paystack enabled (${mode} mode)`);
+    }
+  }
+
   const server = createApp().listen(env.PORT, () => {
     logger.info(`API listening on http://localhost:${env.PORT}`);
   });

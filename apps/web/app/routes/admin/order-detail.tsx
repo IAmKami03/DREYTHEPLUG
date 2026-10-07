@@ -159,6 +159,7 @@ function RefundPanel({ order }: { order: AdminOrder }) {
   const [reason, setReason] = useState("");
   const [reference, setReference] = useState("");
   const [restock, setRestock] = useState(!delivered);
+  const card = order.paymentMethod === "paystack";
 
   return (
     <Panel title={delivered ? "Refund" : "Cancel and refund"}>
@@ -169,9 +170,10 @@ function RefundPanel({ order }: { order: AdminOrder }) {
       ) : (
         <div className="space-y-3 text-sm">
           <p className="rounded-lg bg-surface p-3">
-            Send {formatPrice(order.total)} back to the customer from your bank app first, then
-            record it here. {delivered ? "" : "The order will be cancelled. "}The customer is
-            emailed.
+            {card
+              ? `Paystack will send ${formatPrice(order.total)} back to the customer's card or account (usually 5–10 working days). `
+              : `Send ${formatPrice(order.total)} back to the customer from your bank app first, then record it here. `}
+            {delivered ? "" : "The order will be cancelled. "}The customer is emailed.
           </p>
           <div>
             <Label htmlFor="refund-reason">Reason (sent to the customer)</Label>
@@ -183,15 +185,17 @@ function RefundPanel({ order }: { order: AdminOrder }) {
               className={cn(inputClass, "h-auto py-2")}
             />
           </div>
-          <div>
-            <Label htmlFor="refund-reference">Bank transfer reference (internal, optional)</Label>
-            <input
-              id="refund-reference"
-              value={reference}
-              onChange={(e) => setReference(e.target.value)}
-              className={inputClass}
-            />
-          </div>
+          {!card && (
+            <div>
+              <Label htmlFor="refund-reference">Bank transfer reference (internal, optional)</Label>
+              <input
+                id="refund-reference"
+                value={reference}
+                onChange={(e) => setReference(e.target.value)}
+                className={inputClass}
+              />
+            </div>
+          )}
           <label className="flex items-center gap-2">
             <input
               type="checkbox"
@@ -217,7 +221,7 @@ function RefundPanel({ order }: { order: AdminOrder }) {
                 }
               }}
             >
-              Record refund
+              {card ? "Refund through Paystack" : "Record refund"}
             </Button>
             <Button variant="ghost" onClick={() => setOpen(false)}>
               Back
@@ -324,6 +328,23 @@ export default function AdminOrderDetail() {
 
       <div className="grid gap-6 xl:grid-cols-[1fr_22rem]">
         <div className="space-y-6">
+          {order.stockShortfall && (
+            <Alert tone="error">
+              Paid by card after the payment window, when some items had already sold out. Restock
+              the items or refund this order.
+            </Alert>
+          )}
+          {order.paymentMethod === "paystack" && order.paymentStatus === "awaiting_payment" && (
+            <Panel title="Waiting for card payment">
+              <p className="text-sm text-muted">
+                Paystack confirms card payments automatically; there&apos;s nothing to do here.
+                {order.paystack?.attempts
+                  ? ` The customer has opened Paystack ${order.paystack.attempts} time${order.paystack.attempts === 1 ? "" : "s"}.`
+                  : " The customer hasn't opened Paystack yet."}{" "}
+                Unpaid card orders are cancelled when their window passes.
+              </p>
+            </Panel>
+          )}
           {canConfirm && (
             <Panel title="Confirm bank transfer" className="border-2 border-primary">
               <p className="text-sm text-muted">
@@ -404,6 +425,7 @@ export default function AdminOrderDetail() {
                 {order.refund.reason}
                 {order.refund.reference ? ` · Ref ${order.refund.reference}` : ""}
                 {order.refund.restocked ? " · Items returned to stock" : " · Not restocked"}
+                {order.paymentMethod === "paystack" && ` · Paystack refund ${order.refund.status}`}
               </p>
             </Panel>
           )}
@@ -487,6 +509,25 @@ export default function AdminOrderDetail() {
               {order.userId ? "Registered customer" : "Guest checkout"}
             </p>
           </Panel>
+          {order.paystack?.reference && (
+            <Panel title="Paystack">
+              <dl className="space-y-1 text-sm">
+                <div className="flex justify-between gap-3">
+                  <dt className="text-muted">Reference</dt>
+                  <dd className="font-mono text-xs break-all">{order.paystack.reference}</dd>
+                </div>
+                {order.paystack.channel && (
+                  <div className="flex justify-between gap-3">
+                    <dt className="text-muted">Paid with</dt>
+                    <dd className="capitalize">{order.paystack.channel.replaceAll("_", " ")}</dd>
+                  </div>
+                )}
+              </dl>
+              <p className="mt-2 text-xs text-muted">
+                Search this reference in your Paystack dashboard for full details.
+              </p>
+            </Panel>
+          )}
           <Panel title={order.deliveryMethod === "pickup" ? "Pickup" : "Delivery"}>
             {order.deliveryMethod === "pickup" ? (
               <p className="text-sm">In-store pickup</p>
@@ -539,9 +580,7 @@ export default function AdminOrderDetail() {
             )}
           </Panel>
 
-          {order.paymentStatus === "paid" &&
-            order.paymentMethod === "bank_transfer" &&
-            user.role === "admin" && <RefundPanel order={order} />}
+          {order.paymentStatus === "paid" && user.role === "admin" && <RefundPanel order={order} />}
 
           {canCancel && (
             <Panel title="Cancel order">

@@ -209,6 +209,18 @@ function SettingsForm({ initial }: { initial: StoreSettings }) {
                   />
                   <span>
                     {PAYMENT_METHOD_LABELS[m]}
+                    {m === "paystack" && initial.paystackAvailable && (
+                      <span
+                        className={cn(
+                          "ml-2 rounded-full px-2 py-0.5 text-xs font-semibold",
+                          initial.paystackTestMode
+                            ? "bg-warning/10 text-warning"
+                            : "bg-success/10 text-success",
+                        )}
+                      >
+                        {initial.paystackTestMode ? "Test mode: no real money" : "Live"}
+                      </span>
+                    )}
                     {unavailable && (
                       <span className="block text-xs text-muted">
                         Stays hidden from customers until Paystack keys and PAYSTACK_ENABLED are set

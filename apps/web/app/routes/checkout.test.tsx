@@ -6,7 +6,14 @@ import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { CheckoutSettings, PublicUser, Quote, SavedAddress } from "@dtp/shared";
 import { useCartStore } from "~/stores/cart";
+import type * as Redirect from "~/lib/redirect";
 import CheckoutPage from "./checkout";
+
+const leaveSite = vi.hoisted(() => vi.fn());
+vi.mock("~/lib/redirect", async (importOriginal) => ({
+  ...(await importOriginal<typeof Redirect>()),
+  leaveSite,
+}));
 
 const ID = (c: string) => c.repeat(24);
 
@@ -80,6 +87,8 @@ const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
   if (url.endsWith("/auth/refresh"))
     return json(401, { error: { code: "UNAUTHORIZED", message: "x" } });
   if (url.endsWith("/checkout/settings")) return json(200, settings);
+  if (url.endsWith("/orders/DTP-24A7K9/paystack"))
+    return json(200, { authorizationUrl: "https://checkout.paystack.com/abc" });
   if (url.endsWith("/checkout/quote")) return json(200, fakeQuote(JSON.parse(String(init?.body))));
   if (url.endsWith("/orders")) return orderResponse();
   throw new Error(`unexpected ${url}`);
@@ -110,6 +119,8 @@ const orderBody = () => {
 beforeEach(() => {
   vi.stubGlobal("fetch", fetchMock);
   fetchMock.mockClear();
+  leaveSite.mockClear();
+  settings.paymentMethods = ["bank_transfer"];
   signedIn = null;
   savedAddresses = [];
   orderResponse = () =>
@@ -287,5 +298,25 @@ describe("CheckoutPage for signed-in customers", () => {
     expect(screen.getByLabelText("Save this address to my account")).toBeChecked();
     await user.click(await screen.findByRole("button", { name: /Place order/ }));
     await waitFor(() => expect(orderBody().saveAddress).toBe(true));
+  });
+});
+
+describe("CheckoutPage with Paystack", () => {
+  it("places the order, then sends the customer to Paystack with the order token", async () => {
+    settings.paymentMethods = ["bank_transfer", "paystack"];
+    const user = userEvent.setup();
+    renderCheckout();
+    await user.click(await screen.findByRole("radio", { name: /Pick up in store/ }));
+    await fillDetails(user);
+    await user.click(screen.getByRole("radio", { name: /Card, bank or USSD/ }));
+    await user.click(await screen.findByRole("button", { name: /Continue to payment · ₦900,000/ }));
+
+    await waitFor(() =>
+      expect(leaveSite).toHaveBeenCalledWith("https://checkout.paystack.com/abc"),
+    );
+    expect(orderBody()).toMatchObject({ paymentMethod: "paystack" });
+    const start = fetchMock.mock.calls.find(([u]) => String(u).endsWith("/paystack"));
+    expect(new Headers(start![1]!.headers).get("x-order-token")).toBe("tok123");
+    expect(useCartStore.getState().lines).toEqual([]);
   });
 });

@@ -161,6 +161,8 @@ export type StoreSettingsParsed = z.output<typeof storeSettingsSchema>;
 export interface StoreSettings extends StoreSettingsParsed {
   /** False until Paystack keys and PAYSTACK_ENABLED are set on the server. */
   paystackAvailable: boolean;
+  /** True while the server uses an sk_test_ key (no real money moves). */
+  paystackTestMode: boolean;
   updatedAt?: string;
   updatedBy?: string;
 }

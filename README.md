@@ -123,3 +123,35 @@ and PDFs).
 - **Customer accounts** (`/account`): order history with receipts, saved addresses (filled in at
   checkout), wishlist, profile and password. Guests can check progress at `/track-order` with the
   reference and email; that view shows no address or contact details.
+
+### Paystack (card, bank and USSD payments)
+
+Paystack is off until you switch it on. Customers are sent to Paystack's hosted page, so card
+details never touch our servers.
+
+1. In the Paystack dashboard, copy the **test** secret key (`sk_test_…`) into `apps/api/.env` as
+   `PAYSTACK_SECRET_KEY`, and set `PAYSTACK_ENABLED=true`.
+2. Set the webhook URL (Settings → API Keys & Webhooks) to
+   `https://<your-api-domain>/api/v1/payments/paystack/webhook`. Paystack can't reach
+   `localhost`; to try it locally, expose the API with a tunnel (e.g. `cloudflared` or `ngrok`).
+3. Tick "Card, bank or USSD (Paystack)" at `/admin/settings`. The settings page shows
+   **Test mode** or **Live**.
+4. To go live, swap in the `sk_live_…` key and update the webhook URL for live mode.
+
+How it stays safe:
+
+- An order is marked paid only when Paystack says so: a webhook with a valid
+  `x-paystack-signature` (HMAC-SHA512) that is then re-checked with Paystack's verify API and
+  must match the order total and currency exactly. The return from Paystack's page never marks
+  anything paid.
+- Redelivered webhooks are recognised and skipped, and overlapping ones send one receipt.
+- Unpaid card orders release their stock after `PAYSTACK_PAYMENT_WINDOW_MINUTES` (default 60).
+  Before cancelling one, the expiry job asks Paystack whether it was actually paid, in case a
+  webhook was missed.
+- Payments that arrive late, twice, for a cancelled order or for the wrong amount are never
+  silently accepted or lost: staff get an email and a note on the order.
+- Admins refund card orders from the order page; Paystack sends the money back and its refund
+  webhooks update the order.
+
+Automated tests and `npm run test:e2e` use a local fake Paystack (`apps/api/src/dev/fake-paystack.ts`),
+so they need no keys.

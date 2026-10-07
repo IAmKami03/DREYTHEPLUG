@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { API_PREFIX, PAYMENT_METHOD_LABELS, type OrderView } from "@dtp/shared";
 import { BankTransferPanel } from "~/components/checkout/bank-transfer-panel";
+import { CardPaymentPanel } from "~/components/checkout/card-payment-panel";
 import { FulfilmentBadge, PaymentBadge } from "~/components/checkout/order-status";
 import { Totals } from "~/components/checkout/totals";
 import { ProductImage } from "~/components/catalog/product-image";
@@ -41,14 +42,24 @@ export default function OrderPage() {
       params.get("token") ?? (typeof window === "undefined" ? undefined : orderToken(reference)),
   );
   const [downloading, setDownloading] = useState(false);
+  // Back from Paystack's checkout: wait for the webhook to confirm the payment.
+  const [confirming] = useState(() => params.get("paystack") === "return");
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    if (!confirming) return;
+    const t = setTimeout(() => setSlow(true), 90_000);
+    return () => clearTimeout(t);
+  }, [confirming]);
 
   // Move the token out of the address bar into local storage.
+  // (Paystack's return parameters are tidied away too.)
   useEffect(() => {
     const fromUrl = params.get("token");
-    if (!fromUrl) return;
-    rememberOrderToken(reference, fromUrl);
+    const keys = ["token", "paystack", "reference", "trxref"].filter((k) => params.has(k));
+    if (keys.length === 0) return;
+    if (fromUrl) rememberOrderToken(reference, fromUrl);
     const next = new URLSearchParams(params);
-    next.delete("token");
+    for (const k of keys) next.delete(k);
     setParams(next, { replace: true });
   }, [params, reference, setParams]);
 
@@ -57,8 +68,11 @@ export default function OrderPage() {
     queryFn: () => api<OrderView>(`/orders/${reference}`, { headers: orderHeaders(token) }),
     retry: false,
     // Refresh while waiting for staff to confirm.
-    refetchInterval: (q) =>
-      q.state.data?.order.paymentStatus === "proof_uploaded" ? 30_000 : false,
+    refetchInterval: (q) => {
+      const status = q.state.data?.order.paymentStatus;
+      if (status === "awaiting_payment" && confirming && !slow) return 3_000;
+      return status === "proof_uploaded" ? 30_000 : false;
+    },
   });
 
   async function uploadProof(file: File) {
@@ -160,6 +174,16 @@ export default function OrderPage() {
       <div className="mt-6 space-y-6">
         <OrderProgress order={order} />
 
+        {order.paymentMethod === "paystack" && order.paymentStatus === "awaiting_payment" && (
+          <CardPaymentPanel
+            order={order}
+            token={token}
+            available={query.data.cardPaymentAvailable ?? false}
+            confirming={confirming}
+            slow={slow}
+          />
+        )}
+
         {awaitingTransfer && bankAccounts && (
           <BankTransferPanel order={order} bankAccounts={bankAccounts} onUpload={uploadProof} />
         )}
@@ -172,6 +196,15 @@ export default function OrderPage() {
               {new Date(order.refund.at).toLocaleDateString("en-NG", { dateStyle: "medium" })}
             </p>
             {order.refund.reason && <p className="mt-2 text-ink">{order.refund.reason}</p>}
+            {order.paymentMethod === "paystack" && (
+              <p className="mt-2 text-muted">
+                {order.refund.status === "processed"
+                  ? "Paystack has sent the money back. Banks can take a few days to show it."
+                  : order.refund.status === "failed"
+                    ? "Paystack couldn't complete this refund. We'll contact you to pay it back another way."
+                    : "Paystack is processing this refund. It usually reaches your account in 5–10 working days."}
+              </p>
+            )}
           </div>
         )}
 

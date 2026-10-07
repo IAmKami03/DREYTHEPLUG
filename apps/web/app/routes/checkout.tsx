@@ -1,7 +1,8 @@
 import { useState, type FormEvent, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { Building2, Landmark, LoaderCircle, Lock, Store, Truck } from "lucide-react";
+import { Building2, CreditCard, Landmark, LoaderCircle, Lock, Store, Truck } from "lucide-react";
+import { SiMastercard, SiVisa } from "react-icons/si";
 import {
   PAYMENT_METHOD_LABELS,
   couponCodeSchema,
@@ -27,6 +28,8 @@ import { cn } from "~/lib/cn";
 import { parseForm, type FieldErrors } from "~/lib/form";
 import { formatPrice } from "~/lib/money";
 import { NIGERIAN_STATES } from "~/lib/ng-states";
+import { orderHeaders, rememberOrderToken } from "~/lib/order-access";
+import { leaveSite } from "~/lib/redirect";
 import { seo } from "~/lib/seo";
 import { toCartItems, useCartStore } from "~/stores/cart";
 
@@ -240,10 +243,26 @@ export default function CheckoutPage() {
     }
     setErrors({});
     setPlacing(true);
+    let leaving = false;
     try {
       const placed = await api<PlacedOrder>("/orders", { method: "POST", body: data });
       clear();
       qc.removeQueries({ queryKey: ["quote"] });
+      if (data.paymentMethod === "paystack") {
+        // Straight on to Paystack. If that can't start, the order page has a "Pay now" button.
+        rememberOrderToken(placed.order.reference, placed.accessToken);
+        try {
+          const { authorizationUrl } = await api<{ authorizationUrl: string }>(
+            `/orders/${placed.order.reference}/paystack`,
+            { method: "POST", headers: orderHeaders(placed.accessToken) },
+          );
+          leaving = true; // keep the button busy while the browser goes to Paystack
+          leaveSite(authorizationUrl);
+          return;
+        } catch {
+          // fall through to the order page
+        }
+      }
       navigate(
         `/order/${placed.order.reference}?token=${encodeURIComponent(placed.accessToken)}&placed=1`,
         {
@@ -264,7 +283,7 @@ export default function CheckoutPage() {
         setMessage("We couldn't reach the store. Check your connection and try again.");
       }
     } finally {
-      setPlacing(false);
+      if (!leaving) setPlacing(false);
     }
   }
 
@@ -509,12 +528,26 @@ export default function CheckoutPage() {
                   value={m}
                   checked={paymentMethod === m}
                   onChange={(v) => setPaymentMethod(v as PaymentMethod)}
-                  icon={<Landmark className="size-5" />}
+                  icon={
+                    m === "bank_transfer" ? (
+                      <Landmark className="size-5" />
+                    ) : (
+                      <CreditCard className="size-5" />
+                    )
+                  }
                   title={PAYMENT_METHOD_LABELS[m]}
                   detail={
                     m === "bank_transfer"
                       ? `We'll show our bank details after you place your order. Pay within ${settings.data?.transferWindowHours ?? 24} hours to keep your items reserved.`
-                      : "Pay securely with your card."
+                      : "You'll be taken to Paystack's secure page to pay by card (Verve, Visa, Mastercard), bank transfer or USSD. Your card details never reach us."
+                  }
+                  extra={
+                    m === "paystack" ? (
+                      <span className="flex items-center gap-1.5 text-muted">
+                        <SiVisa className="size-6" aria-label="Visa" role="img" />
+                        <SiMastercard className="size-5" aria-label="Mastercard" role="img" />
+                      </span>
+                    ) : undefined
                   }
                 />
               ))}
@@ -631,7 +664,8 @@ export default function CheckoutPage() {
             disabled={!quote || quoteQuery.isFetching || blocking.length > 0}
           >
             <Lock className="size-4" aria-hidden="true" />
-            Place order{quote ? ` · ${formatPrice(quote.total)}` : ""}
+            {paymentMethod === "paystack" ? "Continue to payment" : "Place order"}
+            {quote ? ` · ${formatPrice(quote.total)}` : ""}
           </Button>
           <p className="text-center text-xs text-muted">
             By placing your order you agree to our{" "}
