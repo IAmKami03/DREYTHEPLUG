@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router";
 import { CircleCheck, CircleX, MessageCircle, ShieldCheck, Truck } from "lucide-react";
 import type { ProductDetail, ProductSummary, Variant } from "@dtp/shared";
@@ -13,6 +13,7 @@ import { Reviews } from "~/components/product/reviews";
 import { SpecsTable } from "~/components/product/specs-table";
 import { VariantPicker } from "~/components/product/variant-picker";
 import { Container } from "~/components/ui/container";
+import { trackViewItem } from "~/lib/analytics";
 import { breadcrumbJsonLd, jsonLdScript, productJsonLd } from "~/lib/jsonld";
 import { imageUrl } from "~/lib/images";
 import { formatPrice } from "~/lib/money";
@@ -81,6 +82,23 @@ export default function ProductPage({ loaderData, params }: Route.ComponentProps
     next.set("sku", v.sku);
     setSearchParams(next, { replace: true, preventScrollReset: true });
   };
+
+  // One view_item per product/variant shown (no-op without analytics consent).
+  useEffect(() => {
+    if (!variant) return;
+    trackViewItem(
+      {
+        id: product.id,
+        name: product.name,
+        brand: product.brand.name,
+        category: product.category.name,
+        variant: variantLabel(variant),
+        price: variant.salePrice ?? variant.price,
+        quantity: 1,
+      },
+      site.currency,
+    );
+  }, [product, variant]);
 
   const path = `/product/${params.slug}`;
   const crumbs = [

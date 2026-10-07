@@ -15,6 +15,7 @@ export const site = {
   whatsappNumber: value(env.VITE_WHATSAPP_NUMBER, "2348000000000").replace(/\D/g, ""),
   email: value(env.VITE_BUSINESS_EMAIL, "hello@example.com"),
   address: value(env.VITE_BUSINESS_ADDRESS, "Shop address, Lagos, Nigeria"),
+  hours: value(env.VITE_BUSINESS_HOURS, "Monday to Saturday, 9am to 6pm"),
   currency: value(env.VITE_CURRENCY, "NGN"),
   currencyLocale: value(env.VITE_CURRENCY_LOCALE, "en-NG"),
   social: {

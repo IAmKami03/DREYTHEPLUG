@@ -2,6 +2,8 @@ import { useState } from "react";
 import { Link } from "react-router";
 import { CircleCheck, Minus, Plus, ShoppingCart } from "lucide-react";
 import { MAX_LINE_QUANTITY, type ProductDetail, type Variant } from "@dtp/shared";
+import { trackAddToCart } from "~/lib/analytics";
+import { site } from "~/lib/site";
 import { variantLabel } from "~/lib/variants";
 import { useCartStore } from "~/stores/cart";
 import { Button } from "../ui/button";
@@ -69,6 +71,18 @@ export function AddToCart({
 
   function onAdd() {
     if (!variant || max <= 0) return;
+    trackAddToCart(
+      {
+        id: product.id,
+        name: product.name,
+        brand: product.brand.name,
+        category: product.category.name,
+        variant: variantLabel(variant),
+        price: variant.salePrice ?? variant.price,
+        quantity: Math.min(quantity, max),
+      },
+      site.currency,
+    );
     add({
       productId: product.id,
       variantId: variant.id,

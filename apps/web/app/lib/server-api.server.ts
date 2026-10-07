@@ -12,6 +12,14 @@ export async function serverApi<T>(path: string, request?: Request): Promise<T> 
   const headers: Record<string, string> = { accept: "application/json" };
   const cookie = request?.headers.get("cookie");
   if (cookie) headers.cookie = cookie;
+  // Lets the API rate-limit per visitor rather than per Vercel server (see client-ip.ts in the API).
+  const proxySecret = process.env.PROXY_SECRET;
+  const visitorIp =
+    request?.headers.get("x-real-ip") ?? request?.headers.get("x-forwarded-for")?.split(",")[0];
+  if (proxySecret && visitorIp) {
+    headers["x-proxy-secret"] = proxySecret;
+    headers["x-real-ip"] = visitorIp.trim();
+  }
 
   let res: Response;
   try {

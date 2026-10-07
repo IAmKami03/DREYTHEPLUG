@@ -26,6 +26,7 @@ export default defineConfig({
       JOBS_SECRET: "test-jobs-secret-at-least-24-chars",
       CHECKOUT_RATE_LIMIT_MAX: "10000",
       // Paystack calls go to the fake server started in tests/paystack.test.ts.
+      PROXY_SECRET: "test-proxy-secret-at-least-24-chars",
       PAYSTACK_ENABLED: "true",
       PAYSTACK_SECRET_KEY: "sk_test_fake_key_for_automated_tests",
       PAYSTACK_BASE_URL: "http://127.0.0.1:4799",

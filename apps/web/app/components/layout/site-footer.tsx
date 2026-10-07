@@ -2,6 +2,7 @@ import { Link } from "react-router";
 import { Mail, MapPin, Phone } from "lucide-react";
 import type { IconType } from "react-icons";
 import { SiFacebook, SiInstagram, SiTiktok, SiWhatsapp, SiX } from "react-icons/si";
+import { analyticsConfigured, openConsentSettings } from "~/lib/analytics";
 import { useCheckoutSettings } from "~/lib/cart";
 import { companyLinks, helpLinks, mainCategories } from "~/lib/nav";
 import { site, whatsappLink } from "~/lib/site";
@@ -96,6 +97,15 @@ export function SiteFooter() {
           <p>
             © {year} {site.name}. All rights reserved.
           </p>
+          {analyticsConfigured && (
+            <button
+              type="button"
+              onClick={openConsentSettings}
+              className="text-left underline hover:text-primary"
+            >
+              Cookie settings
+            </button>
+          )}
           <p>
             {cardPayments
               ? "Pay securely by bank transfer, or by card, bank or USSD with Paystack."

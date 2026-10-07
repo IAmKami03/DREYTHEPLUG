@@ -8,6 +8,7 @@ import { API_PREFIX } from "@dtp/shared";
 import { env } from "./config/env.js";
 import { logger } from "./lib/logger.js";
 import { requireRole } from "./middleware/auth.js";
+import { clientIp } from "./middleware/client-ip.js";
 import { errorHandler, notFoundHandler } from "./middleware/error.js";
 import { originCheck } from "./middleware/origin-check.js";
 import {
@@ -50,6 +51,7 @@ export function createApp(options: AppOptions = {}): Application {
   app.set("trust proxy", env.TRUST_PROXY);
 
   app.use(helmet());
+  app.use(clientIp(env.PROXY_SECRET));
   app.use(
     cors({
       origin: (origin, callback) => {

@@ -1,4 +1,4 @@
-import { rateLimit } from "express-rate-limit";
+import { ipKeyGenerator, rateLimit } from "express-rate-limit";
 import type { ApiErrorBody } from "@dtp/shared";
 
 const WINDOW_MS = 15 * 60 * 1000;
@@ -12,6 +12,8 @@ function limiter(max: number, message: string, skipSuccessfulRequests = false) {
     legacyHeaders: false,
     skipSuccessfulRequests,
     message: body,
+    // The visitor's IP (see client-ip.ts); IPv6 addresses are grouped by /56 subnet.
+    keyGenerator: (req) => ipKeyGenerator(req.clientIp ?? req.ip ?? "unknown"),
   });
 }
 

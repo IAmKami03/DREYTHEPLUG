@@ -20,6 +20,7 @@ import { OrderProgress } from "~/components/orders/order-progress";
 import { Alert } from "~/components/ui/alert";
 import { Button, ButtonLink } from "~/components/ui/button";
 import { Container } from "~/components/ui/container";
+import { trackPurchase } from "~/lib/analytics";
 import { ApiError, api } from "~/lib/api";
 import { formatPrice } from "~/lib/money";
 import { orderHeaders, orderToken, rememberOrderToken } from "~/lib/order-access";
@@ -74,6 +75,26 @@ export default function OrderPage() {
       return status === "proof_uploaded" ? 30_000 : false;
     },
   });
+
+  // Purchase is reported once the payment is confirmed (no-op without analytics consent).
+  const paidOrder = query.data?.order.paymentStatus === "paid" ? query.data.order : undefined;
+  useEffect(() => {
+    if (!paidOrder) return;
+    trackPurchase(
+      {
+        reference: paidOrder.reference,
+        total: paidOrder.total,
+        items: paidOrder.items.map((l) => ({
+          id: l.productId,
+          name: l.name,
+          variant: l.variantLabel,
+          price: l.unitPrice,
+          quantity: l.quantity,
+        })),
+      },
+      paidOrder.currency,
+    );
+  }, [paidOrder]);
 
   async function uploadProof(file: File) {
     const body = new FormData();

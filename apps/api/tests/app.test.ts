@@ -54,3 +54,31 @@ describe("app basics", () => {
     expect(res.body.error.code).toBe("VALIDATION_ERROR");
   });
 });
+
+describe("visitor IP behind the Vercel proxy", () => {
+  const SECRET = "test-proxy-secret-at-least-24-chars";
+  const attempt = (app: ReturnType<typeof makeApp>, headers: Record<string, string>) =>
+    request(app)
+      .post("/api/v1/auth/login")
+      .set(headers)
+      .send({ email: "nobody@example.com", password: "Wrong12345" });
+
+  it("rate-limits each visitor separately when the proxy secret is valid", async () => {
+    const app = makeApp({ authRateLimitMax: 1 });
+    const viaProxy = (ip: string) => ({ "x-proxy-secret": SECRET, "x-real-ip": ip });
+    expect((await attempt(app, viaProxy("203.0.113.1"))).status).toBe(401);
+    expect((await attempt(app, viaProxy("203.0.113.1"))).status).toBe(429);
+    expect((await attempt(app, viaProxy("203.0.113.2"))).status).toBe(401);
+  });
+
+  it("ignores a forwarded IP without the right secret, so limits can't be dodged", async () => {
+    const app = makeApp({ authRateLimitMax: 1 });
+    expect((await attempt(app, { "x-real-ip": "198.51.100.1" })).status).toBe(401);
+    expect((await attempt(app, { "x-real-ip": "198.51.100.2" })).status).toBe(429);
+    const forged = {
+      "x-proxy-secret": "wrong-secret-wrong-secret-xx",
+      "x-real-ip": "198.51.100.3",
+    };
+    expect((await attempt(app, forged)).status).toBe(429);
+  });
+});

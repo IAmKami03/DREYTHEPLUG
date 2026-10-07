@@ -1,0 +1,73 @@
+# Render Blueprint: the API and the order-expiry cron job.
+# Render → New → Blueprint → pick this repo. You'll be asked for every `sync: false` value.
+# See README → "Deploying" for the full walkthrough.
+services:
+  - type: web
+    name: dreytheplug-api
+    runtime: node
+    region: frankfurt # closest Render region to Nigeria; put the Atlas cluster in Frankfurt too
+    plan: free # the free plan sleeps when idle; "starter" stays awake
+    buildCommand: npm ci --include=dev && npm run build -w @dtp/api
+    startCommand: npm run start -w @dtp/api
+    healthCheckPath: /health
+    buildFilter:
+      paths:
+        - apps/api/**
+        - packages/shared/**
+        - package.json
+        - package-lock.json
+        - .nvmrc
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: MONGO_URI
+        sync: false
+      - key: CLIENT_URL # the storefront URL, e.g. https://dreytheplug.com (comma-separate extra domains)
+        sync: false
+      - key: JWT_ACCESS_SECRET
+        generateValue: true
+      - key: JWT_REFRESH_SECRET
+        generateValue: true
+      - key: JOBS_SECRET
+        generateValue: true
+      - key: PROXY_SECRET # copy this value into the Vercel project too
+        generateValue: true
+      - key: TRUST_PROXY
+        value: "1"
+      - key: SEARCH_MODE # "atlas" after running the search:index script, else "text"
+        value: text
+      - key: STORE_TIMEZONE
+        value: Africa/Lagos
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false
+      - key: BREVO_API_KEY
+        sync: false
+      - key: EMAIL_FROM_ADDRESS # a sender verified in Brevo
+        sync: false
+      - key: PAYSTACK_ENABLED
+        value: "false"
+      - key: PAYSTACK_SECRET_KEY
+        sync: false
+
+  # Cancels unpaid orders whose payment window has passed (every 15 minutes).
+  # Render cron jobs are billed per run-minute; the free GitHub Actions workflow in
+  # .github/workflows/expire-orders.yml does the same job. Running both is harmless.
+  - type: cron
+    name: dreytheplug-expire-orders
+    runtime: node
+    region: frankfurt
+    schedule: "*/15 * * * *"
+    buildCommand: "true"
+    startCommand: node scripts/expire-orders.mjs
+    envVars:
+      - key: API_BASE_URL # e.g. https://dreytheplug-api.onrender.com
+        sync: false
+      - key: JOBS_SECRET
+        fromService:
+          name: dreytheplug-api
+          type: web
+          envVarKey: JOBS_SECRET

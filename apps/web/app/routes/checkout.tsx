@@ -1,4 +1,4 @@
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { Building2, CreditCard, Landmark, LoaderCircle, Lock, Store, Truck } from "lucide-react";
@@ -21,6 +21,7 @@ import { Button } from "~/components/ui/button";
 import { Container } from "~/components/ui/container";
 import { Field } from "~/components/ui/field";
 import { useAddresses } from "~/lib/account";
+import { trackBeginCheckout } from "~/lib/analytics";
 import { ApiError, api } from "~/lib/api";
 import { useMe } from "~/lib/auth";
 import { useCheckoutSettings, useQuote } from "~/lib/cart";
@@ -31,6 +32,7 @@ import { NIGERIAN_STATES } from "~/lib/ng-states";
 import { orderHeaders, rememberOrderToken } from "~/lib/order-access";
 import { leaveSite } from "~/lib/redirect";
 import { seo } from "~/lib/seo";
+import { site } from "~/lib/site";
 import { toCartItems, useCartStore } from "~/stores/cart";
 
 export const meta = () => seo({ title: "Checkout", noindex: true });
@@ -166,6 +168,23 @@ export default function CheckoutPage() {
   const [placing, setPlacing] = useState(false);
 
   const items = toCartItems(lines);
+
+  // begin_checkout once per visit to this page (no-op without analytics consent).
+  const trackedCheckout = useRef(false);
+  useEffect(() => {
+    if (!hydrated || lines.length === 0 || trackedCheckout.current) return;
+    trackedCheckout.current = true;
+    trackBeginCheckout(
+      lines.map((l) => ({
+        id: l.productId,
+        name: l.name,
+        variant: l.variantLabel,
+        price: l.unitPrice,
+        quantity: l.quantity,
+      })),
+      site.currency,
+    );
+  }, [hydrated, lines]);
   const quoteQuery = useQuote(items, {
     deliveryMethod,
     ...(deliveryMethod === "delivery" && zoneId ? { deliveryZoneId: zoneId } : {}),

@@ -1,4 +1,5 @@
 import { Outlet, useLocation } from "react-router";
+import { ConsentBanner } from "~/components/layout/consent-banner";
 import { SiteFooter } from "~/components/layout/site-footer";
 import { SiteHeader } from "~/components/layout/site-header";
 import { WhatsAppButton } from "~/components/layout/whatsapp-button";
@@ -20,6 +21,7 @@ export default function StoreLayout() {
       </main>
       <SiteFooter />
       {showWhatsApp && <WhatsAppButton />}
+      <ConsentBanner />
     </div>
   );
 }

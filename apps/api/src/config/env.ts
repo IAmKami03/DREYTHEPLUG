@@ -30,6 +30,11 @@ const envSchema = z.object({
         .filter(Boolean),
     ),
   TRUST_PROXY: z.coerce.number().int().min(0).default(1),
+  // Shared with the Vercel rewrite and SSR (sent as x-proxy-secret) so the API can trust
+  // the visitor IP they forward. Required in production.
+  PROXY_SECRET: optionalString.pipe(
+    z.string().min(24, "PROXY_SECRET must be at least 24 characters").optional(),
+  ),
 
   JWT_ACCESS_SECRET: z.string().min(32, "JWT_ACCESS_SECRET must be at least 32 characters"),
   JWT_REFRESH_SECRET: z.string().min(32, "JWT_REFRESH_SECRET must be at least 32 characters"),
@@ -90,6 +95,10 @@ const envSchema = z.object({
 });
 
 const parsed = envSchema
+  .refine((e) => e.NODE_ENV !== "production" || e.PROXY_SECRET, {
+    path: ["PROXY_SECRET"],
+    message: "Set PROXY_SECRET in production (the same value as on Vercel)",
+  })
   .refine((e) => !e.PAYSTACK_ENABLED || e.PAYSTACK_SECRET_KEY, {
     path: ["PAYSTACK_SECRET_KEY"],
     message: "PAYSTACK_ENABLED=true needs PAYSTACK_SECRET_KEY",
