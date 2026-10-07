@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { Link } from "react-router";
 import { CircleCheck, Minus, Plus, ShoppingCart } from "lucide-react";
-import { MAX_LINE_QUANTITY, type ProductDetail, type Variant } from "@dtp/shared";
+import type { ProductDetail, Variant } from "@dtp/shared";
+import { MAX_LINE_QUANTITY } from "@dtp/shared/core";
 import { trackAddToCart } from "~/lib/analytics";
 import { site } from "~/lib/site";
 import { variantLabel } from "~/lib/variants";

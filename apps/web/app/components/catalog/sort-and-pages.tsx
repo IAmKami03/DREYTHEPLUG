@@ -1,6 +1,6 @@
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { PRODUCT_SORT_LABELS, PRODUCT_SORTS, type ProductSort } from "@dtp/shared";
+import { PRODUCT_SORT_LABELS, PRODUCT_SORTS, type ProductSort } from "@dtp/shared/core";
 import { setParam } from "~/lib/catalog-params";
 import { cn } from "~/lib/cn";
 

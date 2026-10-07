@@ -18,7 +18,7 @@ import {
 } from "lucide-react";
 import { ADMIN_ROLES, type PublicUser } from "@dtp/shared";
 import { Logo } from "~/components/layout/logo";
-import { ApiError, api } from "~/lib/api";
+import { api } from "~/lib/api";
 import { cn } from "~/lib/cn";
 import { seo } from "~/lib/seo";
 import type { Route } from "./+types/layout";
@@ -28,22 +28,15 @@ import type { Route } from "./+types/layout";
  * (the refresh cookie is only sent to /api/v1/auth, not to page requests).
  */
 export async function clientLoader({ request }: Route.ClientLoaderArgs) {
-  try {
-    const { user } = await api<{ user: PublicUser }>("/auth/me");
-    if (!(ADMIN_ROLES as readonly string[]).includes(user.role)) {
-      throw data(
-        { message: "Your account doesn't have access to the dashboard." },
-        { status: 403 },
-      );
-    }
-    return { user };
-  } catch (err) {
-    if (err instanceof ApiError && err.status === 401) {
-      const url = new URL(request.url);
-      throw redirect(`/sign-in?redirect=${encodeURIComponent(url.pathname + url.search)}`);
-    }
-    throw err;
+  const { user } = await api<{ user: PublicUser | null }>("/auth/session");
+  if (!user) {
+    const url = new URL(request.url);
+    throw redirect(`/sign-in?redirect=${encodeURIComponent(url.pathname + url.search)}`);
   }
+  if (!(ADMIN_ROLES as readonly string[]).includes(user.role)) {
+    throw data({ message: "Your account doesn't have access to the dashboard." }, { status: 403 });
+  }
+  return { user };
 }
 
 // Run the guard on the first page load too, not only on client-side navigation.

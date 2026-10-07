@@ -39,10 +39,7 @@ const json = (status: number, body?: unknown) =>
 let signedIn = false;
 let saved: ProductSummary[] = [];
 const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
-  if (url.endsWith("/auth/me"))
-    return signedIn
-      ? json(200, { user })
-      : json(401, { error: { code: "UNAUTHORIZED", message: "x" } });
+  if (url.endsWith("/auth/session")) return json(200, { user: signedIn ? user : null });
   if (url.endsWith("/auth/refresh"))
     return json(401, { error: { code: "UNAUTHORIZED", message: "x" } });
   if (url.endsWith("/account/wishlist")) return json(200, { items: saved });
@@ -85,7 +82,7 @@ describe("WishlistButton", () => {
     const button = screen.getByRole("button", { name: "Save Pixel 9 to wishlist" });
     // Wait until we know they're a guest.
     await waitFor(() =>
-      expect(fetchMock.mock.calls.some(([u]) => String(u).endsWith("/auth/me"))).toBe(true),
+      expect(fetchMock.mock.calls.some(([u]) => String(u).endsWith("/auth/session"))).toBe(true),
     );
     await userEvent.setup().click(button);
     await waitFor(() => expect(router.state.location.pathname).toBe("/sign-in"));

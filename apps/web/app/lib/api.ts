@@ -1,4 +1,4 @@
-import { API_PREFIX, type ApiErrorBody } from "@dtp/shared";
+import { API_PREFIX, type ApiErrorBody } from "@dtp/shared/core";
 
 export class ApiError extends Error {
   constructor(
@@ -32,7 +32,13 @@ function refreshSession(): Promise<boolean> {
   return refreshing;
 }
 
-const NO_REFRESH_PATHS = ["/auth/login", "/auth/register", "/auth/refresh", "/auth/logout"];
+const NO_REFRESH_PATHS = [
+  "/auth/login",
+  "/auth/register",
+  "/auth/refresh",
+  "/auth/logout",
+  "/auth/session",
+];
 
 /**
  * Browser-side API client. Calls go to same-origin /api (proxied to Express),

@@ -181,6 +181,9 @@ export function ImageManager({ images, onChange, folder = "products", max = 12, 
             multiple
             className="sr-only"
             id={`upload-${folder}`}
+            // The visible button opens this; keep it out of the tab order but named.
+            tabIndex={-1}
+            aria-label="Choose images to upload"
             onChange={(e) => void onFiles(e.target.files)}
           />
           <Button

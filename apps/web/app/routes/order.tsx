@@ -10,7 +10,8 @@ import {
   PackageCheck,
   Undo2,
 } from "lucide-react";
-import { API_PREFIX, PAYMENT_METHOD_LABELS, type OrderView } from "@dtp/shared";
+import type { OrderView } from "@dtp/shared";
+import { API_PREFIX, PAYMENT_METHOD_LABELS } from "@dtp/shared/core";
 import { BankTransferPanel } from "~/components/checkout/bank-transfer-panel";
 import { CardPaymentPanel } from "~/components/checkout/card-payment-panel";
 import { FulfilmentBadge, PaymentBadge } from "~/components/checkout/order-status";

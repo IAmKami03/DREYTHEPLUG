@@ -54,7 +54,7 @@ services:
         sync: false
 
   # Cancels unpaid orders whose payment window has passed (every 15 minutes).
-  # Render cron jobs are billed per run-minute; the free GitHub Actions workflow in
+  # Render charges a $1/month minimum per cron job; the free GitHub Actions workflow in
   # .github/workflows/expire-orders.yml does the same job. Running both is harmless.
   - type: cron
     name: dreytheplug-expire-orders

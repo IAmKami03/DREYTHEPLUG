@@ -10,9 +10,15 @@ import {
   type PaymentStatus,
 } from "./enums.js";
 import type { MinorUnits } from "./money.js";
-
-export const MAX_CART_LINES = 30;
-export const MAX_LINE_QUANTITY = 10;
+import {
+  COUPON_TYPES,
+  type CouponType,
+  DELIVERY_METHODS,
+  type DeliveryMethod,
+  MAX_CART_LINES,
+  MAX_LINE_QUANTITY,
+  ORDER_REFERENCE_PATTERN,
+} from "./constants.js";
 
 /* ---------------- Cart ---------------- */
 
@@ -33,9 +39,6 @@ export const couponCodeSchema = z
   .min(3)
   .max(30)
   .regex(/^[A-Z0-9_-]+$/, "Codes use letters, numbers, dashes or underscores");
-
-export const DELIVERY_METHODS = ["delivery", "pickup"] as const;
-export type DeliveryMethod = (typeof DELIVERY_METHODS)[number];
 
 export const quoteRequestSchema = z.object({
   items: cartItemsSchema,
@@ -102,9 +105,6 @@ export interface DeliveryZone {
   sortOrder: number;
   isActive: boolean;
 }
-
-export const COUPON_TYPES = ["percent", "fixed"] as const;
-export type CouponType = (typeof COUPON_TYPES)[number];
 
 export const couponInputSchema = z
   .object({
@@ -320,32 +320,8 @@ export const adminOrderQuerySchema = z.object({
 });
 export type AdminOrderQuery = z.output<typeof adminOrderQuerySchema>;
 
-export const ORDER_REFERENCE_PATTERN = /^DTP-[A-Z0-9]{6}$/;
 export const orderReferenceSchema = z
   .string()
   .trim()
   .toUpperCase()
   .regex(ORDER_REFERENCE_PATTERN, "Order references look like DTP-24A7K9");
-
-export const PAYMENT_STATUS_LABELS: Record<PaymentStatus, string> = {
-  awaiting_payment: "Awaiting payment",
-  proof_uploaded: "Proof received",
-  paid: "Paid",
-  failed: "Failed",
-  expired: "Expired",
-  refunded: "Refunded",
-};
-
-export const FULFILMENT_STATUS_LABELS: Record<FulfilmentStatus, string> = {
-  pending: "Pending",
-  processing: "Processing",
-  ready_for_pickup: "Ready for pickup",
-  shipped: "Shipped",
-  delivered: "Delivered",
-  cancelled: "Cancelled",
-};
-
-export const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
-  bank_transfer: "Bank transfer",
-  paystack: "Card, bank or USSD (Paystack)",
-};

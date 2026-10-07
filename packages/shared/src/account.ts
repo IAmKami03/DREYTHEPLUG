@@ -6,11 +6,11 @@ import {
   orderReferenceSchema,
   phoneSchema,
   type Address,
-  type DeliveryMethod,
   type OrderEvent,
 } from "./checkout.js";
 import type { FulfilmentStatus, PaymentMethod, PaymentStatus } from "./enums.js";
 import type { MinorUnits } from "./money.js";
+import { type DeliveryMethod } from "./constants.js";
 
 /* ---------------- Profile ---------------- */
 
@@ -32,8 +32,6 @@ export type ChangePasswordInput = z.input<typeof changePasswordSchema>;
 
 /* ---------------- Saved addresses ---------------- */
 
-export const MAX_SAVED_ADDRESSES = 5;
-
 export const savedAddressSchema = addressSchema.extend({
   label: z.string().trim().max(40).optional(),
   fullName: z.string({ error: "Enter a name" }).trim().min(2, "Enter a name").max(80),
@@ -51,8 +49,6 @@ export interface SavedAddress extends Address {
 }
 
 /* ---------------- Wishlist ---------------- */
-
-export const MAX_WISHLIST_ITEMS = 100;
 
 /* ---------------- Order tracking (guests) ---------------- */
 

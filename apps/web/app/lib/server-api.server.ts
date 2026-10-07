@@ -1,5 +1,5 @@
 import { data } from "react-router";
-import { API_PREFIX, type ApiErrorBody } from "@dtp/shared";
+import { API_PREFIX, type ApiErrorBody } from "@dtp/shared/core";
 
 /**
  * Server-side API client for route loaders (SSR). Talks to the Express API

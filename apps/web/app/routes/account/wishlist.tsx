@@ -23,7 +23,7 @@ export default function AccountWishlist() {
             </ButtonLink>
           </div>
         ) : (
-          <ProductGrid products={data} />
+          <ProductGrid products={data} headingLevel={2} />
         )}
       </div>
     </>

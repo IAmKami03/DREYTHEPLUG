@@ -8,10 +8,14 @@ import { ProductImage } from "./product-image";
 export function ProductCard({
   product,
   priority = false,
+  headingLevel = 3,
 }: {
   product: ProductSummary;
   priority?: boolean;
+  /** 2 where the cards sit directly under the page's h1 (listings), 3 under a section h2. */
+  headingLevel?: 2 | 3;
 }) {
+  const Heading = headingLevel === 2 ? "h2" : "h3";
   const onSale = product.compareAtPrice !== undefined;
   return (
     <article className="group relative flex h-full flex-col overflow-hidden rounded-[var(--radius-card)] border border-line bg-white transition-shadow hover:shadow-md">
@@ -34,12 +38,12 @@ export function ProductCard({
         <p className="text-xs font-medium tracking-wide text-muted uppercase">
           {product.brand.name}
         </p>
-        <h3 className="line-clamp-2 text-sm font-semibold text-ink sm:text-base">
+        <Heading className="line-clamp-2 text-sm font-semibold text-ink sm:text-base">
           {/* Whole card is clickable via the stretched link. */}
           <Link to={`/product/${product.slug}`} className="after:absolute after:inset-0">
             {product.name}
           </Link>
-        </h3>
+        </Heading>
         {product.ratingCount > 0 && (
           <RatingStars rating={product.ratingAvg} count={product.ratingCount} />
         )}
@@ -57,15 +61,21 @@ export function ProductCard({
 export function ProductGrid({
   products,
   priorityCount = 0,
+  headingLevel,
 }: {
   products: ProductSummary[];
   priorityCount?: number;
+  headingLevel?: 2 | 3;
 }) {
   return (
     <ul className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 xl:grid-cols-4">
       {products.map((p, i) => (
         <li key={p.id}>
-          <ProductCard product={p} priority={i < priorityCount} />
+          <ProductCard
+            product={p}
+            priority={i < priorityCount}
+            {...(headingLevel ? { headingLevel } : {})}
+          />
         </li>
       ))}
     </ul>

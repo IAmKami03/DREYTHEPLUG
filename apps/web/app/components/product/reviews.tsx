@@ -2,7 +2,7 @@ import { useState, type FormEvent } from "react";
 import { Link, useLocation } from "react-router";
 import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { BadgeCheck, Star } from "lucide-react";
-import { reviewInputSchema, type Paginated, type Review } from "@dtp/shared";
+import type { Paginated, Review } from "@dtp/shared";
 import { api } from "~/lib/api";
 import { useMe } from "~/lib/auth";
 import { cn } from "~/lib/cn";
@@ -25,6 +25,8 @@ function ReviewForm({ slug }: { slug: string }) {
     e.preventDefault();
     const form = e.currentTarget;
     const raw = Object.fromEntries(new FormData(form));
+    // Loaded on submit, so the validation library isn't part of every product page.
+    const { reviewInputSchema } = await import("@dtp/shared");
     const { data, errors: fieldErrors } = parseForm(reviewInputSchema, {
       ...raw,
       rating: rating || undefined,

@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { Link } from "react-router";
 import { LoaderCircle, ShoppingCart, Trash2 } from "lucide-react";
-import { MAX_LINE_QUANTITY } from "@dtp/shared";
+import { MAX_LINE_QUANTITY } from "@dtp/shared/core";
 import { ProductImage } from "~/components/catalog/product-image";
 import { QuoteIssues } from "~/components/checkout/quote-issues";
 import { Totals } from "~/components/checkout/totals";

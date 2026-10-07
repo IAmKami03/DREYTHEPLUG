@@ -79,10 +79,7 @@ let orderResponse: () => Response;
 let signedIn: PublicUser | null = null;
 let savedAddresses: SavedAddress[] = [];
 const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
-  if (url.endsWith("/auth/me"))
-    return signedIn
-      ? json(200, { user: signedIn })
-      : json(401, { error: { code: "UNAUTHORIZED", message: "x" } });
+  if (url.endsWith("/auth/session")) return json(200, { user: signedIn });
   if (url.endsWith("/account/addresses")) return json(200, { items: savedAddresses });
   if (url.endsWith("/auth/refresh"))
     return json(401, { error: { code: "UNAUTHORIZED", message: "x" } });

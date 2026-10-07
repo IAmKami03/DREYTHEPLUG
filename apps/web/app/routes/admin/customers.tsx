@@ -138,7 +138,15 @@ export default function AdminCustomers() {
           </div>
         )}
 
-        <div className={cn("mt-4 overflow-x-auto", isFetching && "opacity-70")}>
+        <div
+          role="region"
+          aria-label="Customers (scrolls sideways)"
+          tabIndex={0}
+          className={cn(
+            "mt-4 overflow-x-auto focus-visible:ring-2 focus-visible:ring-secondary focus-visible:outline-none",
+            isFetching && "opacity-70",
+          )}
+        >
           <table className="w-full min-w-[44rem] text-left text-sm">
             <caption className="sr-only">Customers</caption>
             <thead className="border-b border-line text-xs text-muted uppercase">

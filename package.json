@@ -20,16 +20,22 @@
     "typecheck": "npm run typecheck --workspaces --if-present && tsc -p e2e",
     "test": "npm run test --workspaces --if-present",
     "brand:assets": "node scripts/brand-assets.mjs",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "perf:serve": "node scripts/serve-web-build.mjs",
+    "perf": "node scripts/lighthouse.mjs"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.13.0",
     "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.63.0",
+    "@types/compression": "^1.8.1",
+    "compression": "^1.8.2",
     "concurrently": "^10.0.5",
     "eslint": "^10.12.0",
     "eslint-config-prettier": "^10.1.8",
     "eslint-plugin-react-hooks": "^7.1.1",
     "globals": "^17.13.0",
+    "lighthouse": "^13.5.0",
     "prettier": "^3.9.9",
     "prettier-plugin-tailwindcss": "^0.8.1",
     "sharp": "^0.35.5",

@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Controller, useFieldArray, useForm } from "react-hook-form";
 import { Link, useNavigate, useParams } from "react-router";
 import { ArrowLeft, ExternalLink, Plus, Trash2 } from "lucide-react";
-import { PRODUCT_CONDITION_LABELS, PRODUCT_CONDITIONS, PRODUCT_STATUSES } from "@dtp/shared";
+import { PRODUCT_CONDITION_LABELS, PRODUCT_CONDITIONS, PRODUCT_STATUSES } from "@dtp/shared/core";
 import { ImageManager } from "~/components/admin/image-manager";
 import { FieldError, Label, PageHeader, Panel, inputClass } from "~/components/admin/ui";
 import { Alert } from "~/components/ui/alert";

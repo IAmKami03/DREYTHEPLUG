@@ -68,7 +68,7 @@ export function ListingPage({
 
           {data.items.length > 0 ? (
             <div className={cn("transition-opacity", loading && "opacity-60")}>
-              <ProductGrid products={data.items} priorityCount={4} />
+              <ProductGrid products={data.items} priorityCount={4} headingLevel={2} />
               <Pagination page={data.page} totalPages={data.totalPages} />
             </div>
           ) : (

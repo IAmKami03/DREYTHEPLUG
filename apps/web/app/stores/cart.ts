@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
-import { MAX_CART_LINES, MAX_LINE_QUANTITY, type CartItem, type ProductImage } from "@dtp/shared";
+import type { CartItem, ProductImage } from "@dtp/shared";
+import { MAX_CART_LINES, MAX_LINE_QUANTITY } from "@dtp/shared/core";
 
 /**
  * A cart line. productId/variantId/quantity are what the server prices; the

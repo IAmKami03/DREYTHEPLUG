@@ -6,7 +6,7 @@ import type {
   RegisterInput,
   ResetPasswordInput,
 } from "@dtp/shared";
-import { ApiError, api } from "./api";
+import { api } from "./api";
 
 export const meQueryKey = ["auth", "me"] as const;
 
@@ -14,14 +14,10 @@ export const meQueryKey = ["auth", "me"] as const;
 export function useMe() {
   return useQuery({
     queryKey: meQueryKey,
-    queryFn: async (): Promise<PublicUser | null> => {
-      try {
-        return (await api<{ user: PublicUser }>("/auth/me")).user;
-      } catch (err) {
-        if (err instanceof ApiError && err.status === 401) return null;
-        throw err;
-      }
-    },
+    // /auth/session answers 200 with null for guests (no 401s in the console),
+    // and refreshes an expired session itself.
+    queryFn: async (): Promise<PublicUser | null> =>
+      (await api<{ user: PublicUser | null }>("/auth/session")).user,
     staleTime: 5 * 60 * 1000,
     retry: false,
   });

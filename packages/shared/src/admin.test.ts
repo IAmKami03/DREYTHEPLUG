@@ -1,10 +1,6 @@
 import { describe, expect, it } from "vitest";
-import {
-  fulfilmentLabel,
-  fulfilmentUpdateSchema,
-  nextFulfilmentSteps,
-  storeSettingsSchema,
-} from "./admin.js";
+import { fulfilmentUpdateSchema, storeSettingsSchema } from "./admin.js";
+import { fulfilmentLabel, nextFulfilmentSteps } from "./constants.js";
 
 const paid = { paymentStatus: "paid" as const };
 

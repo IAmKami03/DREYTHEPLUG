@@ -4,7 +4,7 @@ import {
   type DeliveryMethod,
   type FulfilmentStatus,
   type PaymentStatus,
-} from "@dtp/shared";
+} from "@dtp/shared/core";
 import { cn } from "~/lib/cn";
 
 const paymentTone: Record<PaymentStatus, string> = {

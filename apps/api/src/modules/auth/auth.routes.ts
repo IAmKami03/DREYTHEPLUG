@@ -14,7 +14,13 @@ import { requireAuth } from "../../middleware/auth.js";
 import { validate } from "../../middleware/validate.js";
 import { UserModel, toPublicUser } from "../users/user.model.js";
 import * as auth from "./auth.service.js";
-import { REFRESH_COOKIE, clearAuthCookies, setAuthCookies } from "./tokens.js";
+import {
+  ACCESS_COOKIE,
+  REFRESH_COOKIE,
+  clearAuthCookies,
+  setAuthCookies,
+  verifyAccessToken,
+} from "./tokens.js";
 
 export function authRouter(authLimiter: RequestHandler): Router {
   const router = Router();
@@ -48,6 +54,31 @@ export function authRouter(authLimiter: RequestHandler): Router {
     await auth.logout(req.cookies?.[REFRESH_COOKIE] as string | undefined);
     clearAuthCookies(res);
     res.status(204).end();
+  });
+
+  /**
+   * The signed-in user, or null for guests, always with 200 (so guests' browsers
+   * don't log errors). An expired access token is refreshed here when the refresh
+   * cookie is valid, so returning visitors stay signed in.
+   */
+  router.get("/session", async (req, res) => {
+    res.set("Cache-Control", "private, no-store");
+    const access = req.cookies?.[ACCESS_COOKIE] as string | undefined;
+    const payload = access ? verifyAccessToken(access) : null;
+    if (payload) {
+      const user = await UserModel.findById(payload.sub);
+      if (user) return void res.json({ user: toPublicUser(user) });
+    }
+    const refreshToken = req.cookies?.[REFRESH_COOKIE] as string | undefined;
+    if (refreshToken) {
+      const result = await auth.refresh(refreshToken, req.get("user-agent"));
+      if (result) {
+        setAuthCookies(res, result.tokens.accessToken, result.tokens.refreshToken);
+        return void res.json({ user: toPublicUser(result.user) });
+      }
+      clearAuthCookies(res);
+    }
+    res.json({ user: null });
   });
 
   router.get("/me", requireAuth, async (req, res) => {

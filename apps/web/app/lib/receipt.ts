@@ -1,4 +1,4 @@
-import { API_PREFIX, type ApiErrorBody } from "@dtp/shared";
+import { API_PREFIX, type ApiErrorBody } from "@dtp/shared/core";
 import { ApiError } from "./api";
 import { orderHeaders } from "./order-access";
 

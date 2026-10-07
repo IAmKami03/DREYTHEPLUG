@@ -1,53 +1,10 @@
 import { z } from "zod";
 import { emailSchema } from "./auth.js";
-import type { DeliveryMethod } from "./checkout.js";
-import {
-  PAYMENT_METHODS,
-  ROLES,
-  type FulfilmentStatus,
-  type PaymentMethod,
-  type PaymentStatus,
-  type Role,
-} from "./enums.js";
+import { PAYMENT_METHODS, ROLES, type PaymentMethod, type Role } from "./enums.js";
 import type { MinorUnits } from "./money.js";
+import { SALES_RANGES, type SalesRange } from "./constants.js";
 
 /* ---------------- Fulfilment ---------------- */
-
-/**
- * Fulfilment steps staff can take next. Only paid orders move:
- * delivery: processing → shipped → delivered; pickup: processing → ready → collected.
- * Handing over in person (processing → delivered) is allowed for both.
- */
-export function nextFulfilmentSteps(order: {
-  deliveryMethod: DeliveryMethod;
-  paymentStatus: PaymentStatus;
-  fulfilmentStatus: FulfilmentStatus;
-}): FulfilmentStatus[] {
-  if (order.paymentStatus !== "paid") return [];
-  const pickup = order.deliveryMethod === "pickup";
-  switch (order.fulfilmentStatus) {
-    case "processing":
-      return pickup ? ["ready_for_pickup", "delivered"] : ["shipped", "delivered"];
-    case "shipped":
-    case "ready_for_pickup":
-      return ["delivered"];
-    default:
-      return [];
-  }
-}
-
-/** "Delivered" reads as "Collected" for pickup orders. */
-export function fulfilmentLabel(status: FulfilmentStatus, deliveryMethod: DeliveryMethod): string {
-  if (status === "delivered" && deliveryMethod === "pickup") return "Collected";
-  return {
-    pending: "Pending",
-    processing: "Processing",
-    ready_for_pickup: "Ready for pickup",
-    shipped: "Shipped",
-    delivered: "Delivered",
-    cancelled: "Cancelled",
-  }[status];
-}
 
 const optionalText = (max: number) =>
   z
@@ -195,16 +152,6 @@ export interface AdminCustomer {
 export const roleUpdateSchema = z.object({ role: z.enum(ROLES) });
 
 /* ---------------- Sales overview ---------------- */
-
-export const SALES_RANGES = ["7d", "30d", "90d", "12m"] as const;
-export type SalesRange = (typeof SALES_RANGES)[number];
-
-export const SALES_RANGE_LABELS: Record<SalesRange, string> = {
-  "7d": "Last 7 days",
-  "30d": "Last 30 days",
-  "90d": "Last 90 days",
-  "12m": "Last 12 months",
-};
 
 export const salesQuerySchema = z.object({ range: z.enum(SALES_RANGES).default("30d") });
 

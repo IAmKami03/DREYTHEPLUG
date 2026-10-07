@@ -1,5 +1,5 @@
 import { Star } from "lucide-react";
-import { PRODUCT_CONDITION_LABELS, type ProductCondition } from "@dtp/shared";
+import { PRODUCT_CONDITION_LABELS, type ProductCondition } from "@dtp/shared/core";
 import { cn } from "~/lib/cn";
 
 /** Condition chip. Text is ink/primary on light fills to keep WCAG AA contrast. */

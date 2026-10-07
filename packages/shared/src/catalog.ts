@@ -1,28 +1,7 @@
 import { z } from "zod";
 import { PRODUCT_CONDITIONS, type ProductCondition } from "./enums.js";
 import type { MinorUnits } from "./money.js";
-
-export const PRODUCT_STATUSES = ["draft", "active", "archived"] as const;
-export type ProductStatus = (typeof PRODUCT_STATUSES)[number];
-
-export const PRODUCT_SORTS = [
-  "relevance",
-  "newest",
-  "price_asc",
-  "price_desc",
-  "bestselling",
-  "rating",
-] as const;
-export type ProductSort = (typeof PRODUCT_SORTS)[number];
-
-export const PRODUCT_SORT_LABELS: Record<ProductSort, string> = {
-  relevance: "Best match",
-  newest: "Newest",
-  price_asc: "Price: low to high",
-  price_desc: "Price: high to low",
-  bestselling: "Bestselling",
-  rating: "Top rated",
-};
+import { PRODUCT_SORTS, PRODUCT_STATUSES, type ProductStatus } from "./constants.js";
 
 export const MAX_PAGE_SIZE = 48;
 export const DEFAULT_PAGE_SIZE = 24;
@@ -35,17 +14,6 @@ export const slugSchema = z
   .min(1)
   .max(120)
   .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Use lowercase letters, numbers and dashes only");
-
-export function slugify(value: string): string {
-  return value
-    .normalize("NFKD")
-    .replace(/[̀-ͯ]/g, "")
-    .toLowerCase()
-    .replace(/&/g, " and ")
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 120);
-}
 
 export const objectIdSchema = z.string().regex(/^[a-f0-9]{24}$/i, "Invalid id");
 

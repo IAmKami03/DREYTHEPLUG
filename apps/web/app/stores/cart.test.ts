@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
-import { MAX_CART_LINES } from "@dtp/shared";
+import { MAX_CART_LINES } from "@dtp/shared/core";
 import {
   addLine,
   applyServerItems,

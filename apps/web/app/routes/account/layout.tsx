@@ -3,7 +3,7 @@ import { Heart, LayoutGrid, LoaderCircle, LogOut, MapPin, Package, UserRound } f
 import type { PublicUser } from "@dtp/shared";
 import { Button } from "~/components/ui/button";
 import { Container } from "~/components/ui/container";
-import { ApiError, api } from "~/lib/api";
+import { api } from "~/lib/api";
 import { useLogout, useMe } from "~/lib/auth";
 import { cn } from "~/lib/cn";
 import { seo } from "~/lib/seo";
@@ -11,15 +11,12 @@ import type { Route } from "./+types/layout";
 
 /** Runs in the browser so an expired access token can be refreshed first (as in the admin). */
 export async function clientLoader({ request }: Route.ClientLoaderArgs) {
-  try {
-    return await api<{ user: PublicUser }>("/auth/me");
-  } catch (err) {
-    if (err instanceof ApiError && err.status === 401) {
-      const url = new URL(request.url);
-      throw redirect(`/sign-in?redirect=${encodeURIComponent(url.pathname + url.search)}`);
-    }
-    throw err;
+  const { user } = await api<{ user: PublicUser | null }>("/auth/session");
+  if (!user) {
+    const url = new URL(request.url);
+    throw redirect(`/sign-in?redirect=${encodeURIComponent(url.pathname + url.search)}`);
   }
+  return { user };
 }
 clientLoader.hydrate = true as const;
 

@@ -247,3 +247,34 @@ describe("abuse protection", () => {
     expect(res.status).toBe(204);
   });
 });
+
+describe("session", () => {
+  it("answers 200 with null for guests", async () => {
+    const res = await request(app).get("/api/v1/auth/session");
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ user: null });
+  });
+
+  it("returns the signed-in user", async () => {
+    const { agent } = await registered();
+    const res = await agent.get("/api/v1/auth/session");
+    expect(res.body.user).toMatchObject({ email: validUser.email });
+  });
+
+  it("refreshes an expired access token with a valid refresh cookie", async () => {
+    const { res: reg } = await registered();
+    const refresh = cookieValue(cookiesFrom(reg).dtp_rt);
+    const res = await request(app)
+      .get("/api/v1/auth/session")
+      .set("Cookie", `dtp_at=expired.or.invalid; dtp_rt=${refresh}`);
+    expect(res.body.user).toMatchObject({ email: validUser.email });
+    expect(cookiesFrom(res).dtp_at).toBeTruthy();
+  });
+
+  it("clears cookies and answers null when the refresh token is no good", async () => {
+    const res = await request(app).get("/api/v1/auth/session").set("Cookie", "dtp_rt=bogus");
+    expect(res.status).toBe(200);
+    expect(res.body.user).toBeNull();
+    expect(cookiesFrom(res).dtp_rt).toMatch(/Expires=Thu, 01 Jan 1970/);
+  });
+});

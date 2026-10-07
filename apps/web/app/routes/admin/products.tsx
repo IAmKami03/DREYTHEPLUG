@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { Archive, Pencil, Plus, RotateCcw, Search, Upload } from "lucide-react";
-import { PRODUCT_CONDITION_LABELS, type ProductStatus } from "@dtp/shared";
+import { PRODUCT_CONDITION_LABELS, type ProductStatus } from "@dtp/shared/core";
 import { PageHeader, StatusPill, inputClass } from "~/components/admin/ui";
 import { ProductImage } from "~/components/catalog/product-image";
 import { Pagination } from "~/components/catalog/sort-and-pages";
@@ -104,7 +104,12 @@ export default function AdminProducts() {
       {error && <Alert tone="error">{error.message}</Alert>}
       {setStatus.error && <Alert tone="error">{setStatus.error.message}</Alert>}
 
-      <div className="overflow-x-auto rounded-[var(--radius-card)] border border-line bg-white">
+      <div
+        role="region"
+        aria-label="Products (scrolls sideways)"
+        tabIndex={0}
+        className="overflow-x-auto rounded-[var(--radius-card)] border border-line bg-white focus-visible:ring-2 focus-visible:ring-secondary focus-visible:outline-none"
+      >
         <table className="w-full min-w-[720px] text-sm">
           <thead className="border-b border-line bg-surface text-left text-xs tracking-wide text-muted uppercase">
             <tr>
