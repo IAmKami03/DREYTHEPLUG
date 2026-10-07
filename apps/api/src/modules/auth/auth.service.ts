@@ -163,3 +163,27 @@ export async function resetPassword(token: string, password: string): Promise<vo
   if (!user) throw badRequest("This reset link is invalid or has expired.");
   await revokeAllSessions(user._id.toString());
 }
+
+/**
+ * Changes the password after checking the current one, signs out every other
+ * device, and returns fresh tokens so this device stays signed in.
+ */
+export async function changePassword(
+  userId: string,
+  currentPassword: string,
+  newPassword: string,
+  userAgent?: string,
+) {
+  const user = await UserModel.findById(userId).select("+passwordHash");
+  if (!user) throw unauthorized();
+  if (!(await bcrypt.compare(currentPassword, user.passwordHash))) {
+    throw badRequest("Your current password is incorrect.", {
+      currentPassword: "Incorrect password",
+    });
+  }
+  user.passwordHash = await hashPassword(newPassword);
+  await user.save();
+  await revokeAllSessions(userId);
+  const tokens = await issueTokens(user, randomToken(16), userAgent);
+  return { user, tokens };
+}

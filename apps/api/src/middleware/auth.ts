@@ -43,3 +43,9 @@ export function requireRole(...roles: Role[]): RequestHandler[] {
     },
   ];
 }
+
+/** Use after requireRole (which loads the current role): admin-only actions inside /admin. */
+export const adminOnly: RequestHandler = (req, _res, next) => {
+  if (req.auth?.role === "admin") return next();
+  next(forbidden("Only an admin can do that."));
+};

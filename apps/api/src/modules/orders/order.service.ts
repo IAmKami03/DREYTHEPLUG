@@ -10,6 +10,7 @@ import { CartModel } from "../checkout/cart.model.js";
 import { CouponModel } from "../checkout/coupon.model.js";
 import { nextSequence } from "../checkout/counter.model.js";
 import { priceCart } from "../checkout/pricing.js";
+import { saveAddressFromCheckout } from "../account/account.service.js";
 import { sendEmail } from "../email/mailer.js";
 import {
   adminNewOrderEmail,
@@ -32,7 +33,8 @@ import { toOrder } from "./order.mapper.js";
 import { type Order, type OrderDoc, OrderModel } from "./order.model.js";
 import { releaseStock, reserveStock, type StockLine } from "./stock.js";
 
-type PlaceOrder = Omit<PlaceOrderInput, "items"> & {
+type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;
+type PlaceOrder = DistributiveOmit<PlaceOrderInput, "items"> & {
   items: { productId: string; variantId: string; quantity: number }[];
 };
 
@@ -46,7 +48,7 @@ export function generateReference(): string {
   return `DTP-${s}`;
 }
 
-const stockLines = (order: Pick<Order, "items">): StockLine[] =>
+export const stockLines = (order: Pick<Order, "items">): StockLine[] =>
   order.items.map((l) => ({
     product: l.product,
     variant: l.variant,
@@ -215,7 +217,16 @@ export async function placeOrder(input: PlaceOrder, userId?: string): Promise<Pl
   if (!order)
     throw new AppError(500, "INTERNAL_ERROR", "Could not create your order. Please try again.");
 
-  if (userId) await CartModel.updateOne({ user: userId }, { $set: { items: [] } });
+  if (userId) {
+    await CartModel.updateOne({ user: userId }, { $set: { items: [] } });
+    if (input.deliveryMethod === "delivery" && input.saveAddress && input.address) {
+      await saveAddressFromCheckout(userId, {
+        ...input.address,
+        fullName: input.customer.name,
+        phone: input.customer.phone,
+      }).catch((err: unknown) => logger.warn({ err }, "Could not save checkout address"));
+    }
+  }
 
   const placed = order;
   const business = businessInfo(settings);
@@ -295,7 +306,7 @@ export async function expireOverdueOrders(
 }
 
 /** Returns stock and the coupon use exactly once per order. */
-async function returnReservedStock(order: OrderDoc): Promise<void> {
+export async function returnReservedStock(order: OrderDoc): Promise<void> {
   const session = await mongoose.startSession();
   try {
     await session.withTransaction(async () => {

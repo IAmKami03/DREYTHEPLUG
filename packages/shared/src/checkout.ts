@@ -167,7 +167,7 @@ export interface CheckoutSettings {
 
 /* ---------------- Orders ---------------- */
 
-const nigerianPhone = z
+export const phoneSchema = z
   .string({ error: "Enter your phone number" })
   .trim()
   .regex(/^\+?[0-9 ()-]{7,20}$/, "Enter a valid phone number");
@@ -197,7 +197,7 @@ const orderBase = z.object({
   customer: z.object({
     name: z.string({ error: "Enter your name" }).trim().min(2, "Enter your name").max(80),
     email: emailSchema,
-    phone: nigerianPhone,
+    phone: phoneSchema,
   }),
   couponCode: couponCodeSchema.optional(),
   paymentMethod: z.enum(PAYMENT_METHODS),
@@ -216,6 +216,8 @@ export const placeOrderSchema = z.discriminatedUnion("deliveryMethod", [
     deliveryMethod: z.literal("delivery"),
     deliveryZoneId: z.string({ error: "Choose a delivery area" }).pipe(objectIdSchema),
     address: addressSchema,
+    /** Signed-in customers can keep the address for next time. */
+    saveAddress: z.boolean().optional(),
   }),
   orderBase.extend({
     deliveryMethod: z.literal("pickup"),
@@ -269,7 +271,11 @@ export interface Order {
   receiptNumber?: string;
   hasTransferProof: boolean;
   trackingNumber?: string;
+  trackingUrl?: string;
   carrier?: string;
+  shippedAt?: string;
+  deliveredAt?: string;
+  refund?: { amount: MinorUnits; reason: string; at: string };
   notes?: string;
   history: OrderEvent[];
 }
@@ -291,10 +297,11 @@ export interface OrderView {
 export interface AdminOrder extends Order {
   transferProof?: { uploadedAt: string; contentType: string };
   userId?: string;
+  refund?: Order["refund"] & { reference?: string; by?: string; restocked: boolean };
 }
 
 export const adminOrderQuerySchema = z.object({
-  q: z.string().trim().max(60).optional(),
+  q: z.string().trim().max(254).optional(),
   paymentStatus: z.enum(PAYMENT_STATUSES).optional(),
   fulfilmentStatus: z.enum(FULFILMENT_STATUSES).optional(),
   page: z.coerce.number().int().min(1).default(1),
@@ -321,6 +328,7 @@ export const PAYMENT_STATUS_LABELS: Record<PaymentStatus, string> = {
 export const FULFILMENT_STATUS_LABELS: Record<FulfilmentStatus, string> = {
   pending: "Pending",
   processing: "Processing",
+  ready_for_pickup: "Ready for pickup",
   shipped: "Shipped",
   delivered: "Delivered",
   cancelled: "Cancelled",

@@ -30,6 +30,7 @@ export type PaymentStatus = (typeof PAYMENT_STATUSES)[number];
 export const FULFILMENT_STATUSES = [
   "pending",
   "processing",
+  "ready_for_pickup",
   "shipped",
   "delivered",
   "cancelled",

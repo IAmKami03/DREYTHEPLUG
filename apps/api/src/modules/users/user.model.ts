@@ -8,6 +8,7 @@ const addressSchema = new Schema(
     phone: { type: String, required: true, trim: true },
     line1: { type: String, required: true, trim: true },
     line2: { type: String, trim: true },
+    landmark: { type: String, trim: true },
     city: { type: String, required: true, trim: true },
     state: { type: String, required: true, trim: true },
     isDefault: { type: Boolean, default: false },

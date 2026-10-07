@@ -3,7 +3,7 @@ import { PAYMENT_METHODS } from "@dtp/shared";
 
 /**
  * Store-wide settings. A single document (key "store"), edited from the admin
- * dashboard in Phase 4. Defaults below are placeholders until confirmed.
+ * dashboard (admins only). Defaults below are placeholders until confirmed.
  */
 const bankAccountSchema = new Schema(
   {
@@ -43,6 +43,7 @@ const settingsSchema = new Schema(
       hours: { type: String, default: "Mon–Sat, 9am–6pm" },
     },
     orderAlertEmails: { type: [String], default: [] },
+    updatedBy: { type: String },
   },
   { timestamps: true },
 );

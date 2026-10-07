@@ -29,7 +29,11 @@ const DEFAULT_BUSINESS: BusinessInfo = {
 };
 
 const dateTime = (d: Date) =>
-  d.toLocaleString("en-NG", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Lagos" });
+  d.toLocaleString("en-NG", {
+    dateStyle: "medium",
+    timeStyle: "short",
+    timeZone: env.STORE_TIMEZONE,
+  });
 
 /** Link to the order page; guests get the access token so they don't need an account. */
 export function orderLink(reference: string, accessToken?: string): string {
@@ -205,6 +209,114 @@ export function orderCancelledEmail(opts: {
   };
 }
 
+export function orderShippedEmail(opts: { order: OrderDoc; business: BusinessInfo }): EmailContent {
+  const { order, business } = opts;
+  const first = order.customer.name.split(" ")[0] ?? order.customer.name;
+  const rows: [string, string][] = [["Courier", escapeHtml(order.carrier ?? "")]];
+  if (order.trackingNumber)
+    rows.push(["Tracking number", `<strong>${escapeHtml(order.trackingNumber)}</strong>`]);
+  if (order.deliveryZone?.eta) rows.push(["Expected", escapeHtml(order.deliveryZone.eta)]);
+  const body = [
+    heading("Your order is on its way"),
+    paragraph(
+      `Hi ${escapeHtml(first)}, order <strong>${escapeHtml(order.reference)}</strong> has left our store.`,
+    ),
+    panel(detailsTable(rows)),
+    order.trackingUrl ? button(order.trackingUrl, "Track your delivery") : "",
+    button(orderLink(order.reference), "View your order"),
+    itemsTable(order),
+  ].join("");
+  return {
+    subject: `Order ${order.reference} has shipped`,
+    html: emailLayout({
+      preheader: `Shipped with ${order.carrier ?? "our courier"}`,
+      body,
+      business,
+    }),
+    text: `Hi ${first}, order ${order.reference} has shipped with ${order.carrier ?? "our courier"}.${order.trackingNumber ? ` Tracking number: ${order.trackingNumber}.` : ""}${order.trackingUrl ? ` Track it: ${order.trackingUrl}` : ""}`,
+  };
+}
+
+export function readyForPickupEmail(opts: {
+  order: OrderDoc;
+  business: BusinessInfo;
+  pickup: { address: string; hours: string };
+}): EmailContent {
+  const { order, business, pickup } = opts;
+  const first = order.customer.name.split(" ")[0] ?? order.customer.name;
+  const body = [
+    heading("Your order is ready for pickup"),
+    paragraph(
+      `Hi ${escapeHtml(first)}, order <strong>${escapeHtml(order.reference)}</strong> is ready. Bring your order reference (and a photo ID) when you come.`,
+    ),
+    panel(
+      detailsTable([
+        ["Where", escapeHtml(pickup.address)],
+        ["Opening hours", escapeHtml(pickup.hours)],
+        ["Reference", `<strong>${escapeHtml(order.reference)}</strong>`],
+      ]),
+    ),
+    button(orderLink(order.reference), "View your order"),
+    itemsTable(order),
+  ].join("");
+  return {
+    subject: `Order ${order.reference} is ready for pickup`,
+    html: emailLayout({ preheader: `Collect it at ${pickup.address}`, body, business }),
+    text: `Hi ${first}, order ${order.reference} is ready for pickup at ${pickup.address} (${pickup.hours}). Bring your reference.`,
+  };
+}
+
+export function orderDeliveredEmail(opts: {
+  order: OrderDoc;
+  business: BusinessInfo;
+}): EmailContent {
+  const { order, business } = opts;
+  const first = order.customer.name.split(" ")[0] ?? order.customer.name;
+  const verb = order.deliveryMethod === "pickup" ? "collected" : "delivered";
+  const body = [
+    heading(`Order ${verb}`),
+    paragraph(
+      `Hi ${escapeHtml(first)}, order <strong>${escapeHtml(order.reference)}</strong> has been ${verb}. Enjoy your new gear!`,
+    ),
+    paragraph(
+      "Your warranty starts today. Keep your receipt (you can download it from your order page any time), and reply to this email or message us on WhatsApp if anything isn't right.",
+    ),
+    button(orderLink(order.reference), "View order and receipt"),
+  ].join("");
+  return {
+    subject: `Order ${order.reference} ${verb}`,
+    html: emailLayout({ preheader: "Thanks for shopping with us", body, business }),
+    text: `Hi ${first}, order ${order.reference} has been ${verb}. Thanks for shopping with us.`,
+  };
+}
+
+export function orderRefundedEmail(opts: {
+  order: OrderDoc;
+  business: BusinessInfo;
+}): EmailContent {
+  const { order, business } = opts;
+  const first = order.customer.name.split(" ")[0] ?? order.customer.name;
+  const amount = formatPrice(order.refund?.amount ?? order.total);
+  const how =
+    order.paymentMethod === "bank_transfer"
+      ? "We've sent the money back by bank transfer. Depending on your bank it can take up to 24 hours to arrive."
+      : "The money is on its way back to your card. Banks usually take 5–10 working days to show it.";
+  const body = [
+    heading(`Refund for order ${order.reference}`),
+    paragraph(
+      `Hi ${escapeHtml(first)}, we've refunded <strong>${amount}</strong> for order <strong>${escapeHtml(order.reference)}</strong>.`,
+    ),
+    order.refund?.reason ? paragraph(`Reason: ${escapeHtml(order.refund.reason)}`) : "",
+    paragraph(how),
+    paragraph("Questions? Reply to this email or message us on WhatsApp with your reference."),
+  ].join("");
+  return {
+    subject: `Refund for order ${order.reference}`,
+    html: emailLayout({ preheader: `${amount} refunded`, body, business }),
+    text: `Hi ${first}, we've refunded ${amount} for order ${order.reference}. ${order.refund?.reason ?? ""} ${how}`,
+  };
+}
+
 /* ---------------- Admin alerts ---------------- */
 
 export function adminNewOrderEmail(opts: {
@@ -263,6 +375,34 @@ export function adminProofUploadedEmail(opts: {
       business,
     }),
     text: `${order.customer.name} uploaded transfer proof for ${order.reference} (${formatPrice(order.total)}). Review: ${link}`,
+  };
+}
+
+/** Security alert: bank details are what customers pay into, so every change is announced. */
+export function adminBankDetailsChangedEmail(opts: {
+  by: string;
+  before: BankAccount[];
+  after: BankAccount[];
+  business: BusinessInfo;
+}): EmailContent {
+  const { by, before, after, business } = opts;
+  const list = (accounts: BankAccount[]) =>
+    accounts.map((a) => `${a.bankName} ${a.accountNumber} (${a.accountName})`).join("; ") || "none";
+  const body = [
+    heading("Bank details changed"),
+    paragraph(
+      `The bank accounts shown to customers were changed by <strong>${escapeHtml(by)}</strong>. If you didn't expect this, check the settings page now and change the passwords of staff accounts.`,
+    ),
+    detailsTable([
+      ["Before", escapeHtml(list(before))],
+      ["After", `<strong>${escapeHtml(list(after))}</strong>`],
+    ]),
+    button(`${env.clientUrl}/admin/settings`, "Open settings"),
+  ].join("");
+  return {
+    subject: "Security alert: store bank details changed",
+    html: emailLayout({ preheader: `Changed by ${by}`, body, business }),
+    text: `Bank details changed by ${by}. Before: ${list(before)}. After: ${list(after)}. ${env.clientUrl}/admin/settings`,
   };
 }
 

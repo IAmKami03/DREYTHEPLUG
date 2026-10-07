@@ -19,7 +19,7 @@ import { escapeRegex, searchStages, suggestStages } from "./search.js";
 import { BrandModel, CategoryModel, toTaxonomy } from "./taxonomy.models.js";
 
 /** Fields needed for product cards; keeps list payloads small. */
-const SUMMARY_PROJECTION = {
+export const SUMMARY_PROJECTION = {
   slug: 1,
   name: 1,
   brand: 1,

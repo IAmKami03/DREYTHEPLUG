@@ -4,6 +4,7 @@ import { z } from "zod";
 import {
   orderReferenceSchema,
   placeOrderSchema,
+  trackOrderSchema,
   type OrderView,
   type PlaceOrderInput,
 } from "@dtp/shared";
@@ -13,7 +14,8 @@ import { validate } from "../../middleware/validate.js";
 import { buildReceiptPdf } from "../receipts/receipt-pdf.js";
 import { getSettings } from "../settings/settings.service.js";
 import { PROOF_MAX_BYTES, sniffProofType, storeTransferProof } from "../uploads/proof-storage.js";
-import { toOrder } from "./order.mapper.js";
+import { trackOrder } from "./fulfilment.service.js";
+import { toOrder, toTrackedOrder } from "./order.mapper.js";
 import { OrderModel, type OrderDoc } from "./order.model.js";
 import {
   assertAcceptsProof,
@@ -91,6 +93,18 @@ export function ordersRouter(checkoutLimiter: RequestHandler): Router {
         total,
         totalPages: Math.max(1, Math.ceil(total / 10)),
       });
+    },
+  );
+
+  // Guests look up progress with the reference and the email used at checkout.
+  router.post(
+    "/orders/track",
+    checkoutLimiter,
+    validate({ body: trackOrderSchema }),
+    async (req, res) => {
+      const { reference, email } = req.body as z.output<typeof trackOrderSchema>;
+      const order = await trackOrder(reference, email);
+      res.set("Cache-Control", "no-store").json({ order: toTrackedOrder(order) });
     },
   );
 

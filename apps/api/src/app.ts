@@ -16,6 +16,7 @@ import {
   createGlobalLimiter,
 } from "./middleware/rate-limit.js";
 import { sanitizeRequest } from "./middleware/sanitize.js";
+import { accountRouter } from "./modules/account/account.routes.js";
 import { authRouter } from "./modules/auth/auth.routes.js";
 import { adminCatalogRouter } from "./modules/catalog/admin-catalog.routes.js";
 import { catalogRouter } from "./modules/catalog/catalog.routes.js";
@@ -23,7 +24,10 @@ import { checkoutRouter } from "./modules/checkout/checkout.routes.js";
 import { jobsRouter } from "./modules/jobs/jobs.routes.js";
 import { adminOrdersRouter } from "./modules/orders/admin-orders.routes.js";
 import { ordersRouter } from "./modules/orders/orders.routes.js";
+import { adminReportsRouter } from "./modules/reports/reports.routes.js";
+import { adminSettingsRouter } from "./modules/settings/settings.routes.js";
 import { adminUploadsRouter } from "./modules/uploads/uploads.routes.js";
+import { adminUsersRouter } from "./modules/users/admin-users.routes.js";
 
 declare module "express-serve-static-core" {
   interface Request {
@@ -89,13 +93,13 @@ export function createApp(options: AppOptions = {}): Application {
   const v1 = Router();
   v1.use(createGlobalLimiter(options.rateLimitMax ?? env.RATE_LIMIT_MAX));
   v1.use("/auth", authRouter(authLimiter));
+  v1.use("/account", accountRouter(authLimiter));
   v1.use("/catalog", catalogRouter());
   v1.use(checkoutRouter());
-  v1.use(
-    ordersRouter(
-      createCheckoutLimiter(options.checkoutRateLimitMax ?? env.CHECKOUT_RATE_LIMIT_MAX),
-    ),
+  const checkoutLimiter = createCheckoutLimiter(
+    options.checkoutRateLimitMax ?? env.CHECKOUT_RATE_LIMIT_MAX,
   );
+  v1.use(ordersRouter(checkoutLimiter));
   v1.use(jobsRouter());
 
   const admin = Router();
@@ -106,6 +110,9 @@ export function createApp(options: AppOptions = {}): Application {
   admin.use(adminCatalogRouter());
   admin.use(adminUploadsRouter());
   admin.use(adminOrdersRouter());
+  admin.use(adminUsersRouter());
+  admin.use(adminReportsRouter());
+  admin.use(adminSettingsRouter());
   v1.use("/admin", admin);
 
   app.use(API_PREFIX, v1);

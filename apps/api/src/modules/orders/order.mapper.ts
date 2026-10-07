@@ -1,4 +1,4 @@
-import type { AdminOrder, Order, OrderEvent } from "@dtp/shared";
+import type { AdminOrder, Order, OrderEvent, TrackedOrder } from "@dtp/shared";
 import type { OrderDoc } from "./order.model.js";
 
 export function toOrder(o: OrderDoc): Order {
@@ -50,15 +50,60 @@ export function toOrder(o: OrderDoc): Order {
     ...(o.receipt?.number ? { receiptNumber: o.receipt.number } : {}),
     hasTransferProof: Boolean(o.transferProof?.publicId),
     ...(o.trackingNumber ? { trackingNumber: o.trackingNumber } : {}),
+    ...(o.trackingUrl ? { trackingUrl: o.trackingUrl } : {}),
     ...(o.carrier ? { carrier: o.carrier } : {}),
+    ...(o.shippedAt ? { shippedAt: o.shippedAt.toISOString() } : {}),
+    ...(o.deliveredAt ? { deliveredAt: o.deliveredAt.toISOString() } : {}),
+    ...(o.refund?.at
+      ? {
+          refund: {
+            amount: o.refund.amount ?? 0,
+            reason: o.refund.reason ?? "",
+            at: o.refund.at.toISOString(),
+          },
+        }
+      : {}),
     ...(o.notes ? { notes: o.notes } : {}),
-    history: o.history.map((h): OrderEvent => ({
+    history: customerHistory(o),
+  };
+}
+
+/** Events a customer may see: staff notes and staff names stay internal. */
+function customerHistory(o: Pick<OrderDoc, "history">): OrderEvent[] {
+  return o.history
+    .filter((h) => h.type !== "note")
+    .map((h) => ({
       type: h.type,
       status: h.status,
       message: h.message ?? "",
       at: h.at.toISOString(),
-      // Staff names stay internal; customers just see the event.
+    }));
+}
+
+/** The public tracking view (reference + email): progress only, no address or contact details. */
+export function toTrackedOrder(o: OrderDoc): TrackedOrder {
+  return {
+    reference: o.reference,
+    createdAt: o.createdAt.toISOString(),
+    items: o.items.map((l) => ({
+      name: l.name,
+      variantLabel: l.variantLabel ?? "",
+      quantity: l.quantity,
+      ...(l.image?.url ? { image: { url: l.image.url } } : {}),
     })),
+    total: o.total,
+    deliveryMethod: o.deliveryMethod,
+    ...(o.deliveryZone?.name
+      ? { deliveryZone: { name: o.deliveryZone.name, eta: o.deliveryZone.eta ?? "" } }
+      : {}),
+    paymentMethod: o.paymentMethod,
+    paymentStatus: o.paymentStatus,
+    fulfilmentStatus: o.fulfilmentStatus,
+    ...(o.expiresAt ? { expiresAt: o.expiresAt.toISOString() } : {}),
+    ...(o.carrier ? { carrier: o.carrier } : {}),
+    ...(o.trackingNumber ? { trackingNumber: o.trackingNumber } : {}),
+    ...(o.trackingUrl ? { trackingUrl: o.trackingUrl } : {}),
+    history: customerHistory(o),
   };
 }
 
@@ -81,5 +126,15 @@ export function toAdminOrder(o: OrderDoc): AdminOrder {
         }
       : {}),
     ...(o.user ? { userId: o.user.toString() } : {}),
+    refund: o.refund?.at
+      ? {
+          amount: o.refund.amount ?? 0,
+          reason: o.refund.reason ?? "",
+          at: o.refund.at.toISOString(),
+          ...(o.refund.reference ? { reference: o.refund.reference } : {}),
+          ...(o.refund.by ? { by: o.refund.by } : {}),
+          restocked: Boolean(o.refund.restocked),
+        }
+      : undefined,
   };
 }

@@ -83,7 +83,18 @@ const orderSchema = new Schema(
     },
     receipt: { number: String, issuedAt: Date },
     trackingNumber: { type: String },
+    trackingUrl: { type: String },
     carrier: { type: String },
+    shippedAt: { type: Date },
+    deliveredAt: { type: Date },
+    refund: {
+      amount: Number,
+      reason: String,
+      reference: String,
+      at: Date,
+      by: String,
+      restocked: Boolean,
+    },
     // SHA-256 of the guest access token; the token itself is only ever shown to the customer.
     accessTokenHash: { type: String, required: true, select: false },
     // True once reserved stock has been given back (expiry or cancellation).
@@ -95,6 +106,8 @@ const orderSchema = new Schema(
 
 orderSchema.index({ paymentStatus: 1, expiresAt: 1 });
 orderSchema.index({ createdAt: -1 });
+orderSchema.index({ paymentStatus: 1, paidAt: -1 });
+orderSchema.index({ fulfilmentStatus: 1 });
 orderSchema.index({ "customer.phone": 1 });
 orderSchema.index({ "customer.email": 1 });
 

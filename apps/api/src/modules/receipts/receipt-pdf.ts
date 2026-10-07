@@ -1,6 +1,7 @@
 import PDFDocument from "pdfkit";
 import { BRAND_COLORS as C, PAYMENT_METHOD_LABELS } from "@dtp/shared";
 import { asset } from "../../config/paths.js";
+import { env } from "../../config/env.js";
 import { formatPrice } from "../../lib/money.js";
 import type { BusinessInfo } from "../email/layout.js";
 import type { OrderDoc } from "../orders/order.model.js";
@@ -10,7 +11,11 @@ const PAGE_WIDTH = 595.28; // A4
 const CONTENT = PAGE_WIDTH - MARGIN * 2;
 
 const lagosDate = (d: Date) =>
-  d.toLocaleString("en-NG", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Lagos" });
+  d.toLocaleString("en-NG", {
+    dateStyle: "medium",
+    timeStyle: "short",
+    timeZone: env.STORE_TIMEZONE,
+  });
 
 /**
  * Builds the PDF receipt for a paid order. Uses the official logo file and

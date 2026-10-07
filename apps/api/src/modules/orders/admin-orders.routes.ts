@@ -5,12 +5,16 @@ import {
   adminOrderQuerySchema,
   couponInputSchema,
   deliveryZoneInputSchema,
+  fulfilmentUpdateSchema,
   objectIdSchema,
+  orderNoteSchema,
+  refundSchema,
   type AdminOrderQuery,
   type CouponInputParsed,
   type DeliveryZoneInput,
 } from "@dtp/shared";
 import { badRequest, conflict, notFound } from "../../lib/errors.js";
+import { adminOnly } from "../../middleware/auth.js";
 import { validate } from "../../middleware/validate.js";
 import { escapeRegex } from "../catalog/search.js";
 import { CouponModel, toCoupon } from "../checkout/coupon.model.js";
@@ -19,11 +23,12 @@ import { UserModel } from "../users/user.model.js";
 import { transferProofUrl } from "../uploads/proof-storage.js";
 import { toAdminOrder } from "./order.mapper.js";
 import { type Order, OrderModel } from "./order.model.js";
+import { addOrderNote, refundOrder, updateFulfilment } from "./fulfilment.service.js";
 import { cancelUnpaidOrder, expireOverdueOrders, markOrderPaid } from "./order.service.js";
 
 const idParams = z.object({ id: objectIdSchema });
 
-async function staffName(userId: string): Promise<string> {
+export async function staffName(userId: string): Promise<string> {
   const u = await UserModel.findById(userId, { name: 1, email: 1 }).lean();
   return u ? `${u.name} <${u.email}>` : userId;
 }
@@ -112,6 +117,47 @@ export function adminOrdersRouter(): Router {
         by: await staffName(req.auth!.sub),
         reason: (req.body as { reason: string }).reason,
       });
+      res.json(toAdminOrder(order));
+    },
+  );
+
+  router.post(
+    "/orders/:id/fulfilment",
+    validate({ params: idParams, body: fulfilmentUpdateSchema }),
+    async (req, res) => {
+      const order = await updateFulfilment(
+        req.params.id as string,
+        req.body as z.output<typeof fulfilmentUpdateSchema>,
+        await staffName(req.auth!.sub),
+      );
+      res.json(toAdminOrder(order));
+    },
+  );
+
+  // Money goes back to the customer, so only admins can record a refund.
+  router.post(
+    "/orders/:id/refund",
+    adminOnly,
+    validate({ params: idParams, body: refundSchema }),
+    async (req, res) => {
+      const order = await refundOrder(
+        req.params.id as string,
+        req.body as z.output<typeof refundSchema>,
+        await staffName(req.auth!.sub),
+      );
+      res.json(toAdminOrder(order));
+    },
+  );
+
+  router.post(
+    "/orders/:id/notes",
+    validate({ params: idParams, body: orderNoteSchema }),
+    async (req, res) => {
+      const order = await addOrderNote(
+        req.params.id as string,
+        (req.body as { message: string }).message,
+        await staffName(req.auth!.sub),
+      );
       res.json(toAdminOrder(order));
     },
   );

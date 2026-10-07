@@ -45,6 +45,18 @@ const envSchema = z.object({
 
   CURRENCY: z.string().length(3).default("NGN"),
   CURRENCY_LOCALE: z.string().default("en-NG"),
+  // Used for dates in emails/receipts and for daily sales figures.
+  STORE_TIMEZONE: z
+    .string()
+    .default("Africa/Lagos")
+    .refine((tz) => {
+      try {
+        new Intl.DateTimeFormat("en", { timeZone: tz });
+        return true;
+      } catch {
+        return false;
+      }
+    }, "STORE_TIMEZONE must be an IANA time zone, e.g. Africa/Lagos"),
 
   CLOUDINARY_CLOUD_NAME: optionalString,
   CLOUDINARY_API_KEY: optionalString,
