@@ -6,10 +6,12 @@ import {
   type refundSchema,
 } from "@dtp/shared";
 import type { z } from "zod";
+import { env } from "../../config/env.js";
 import { runInBackground } from "../../lib/background.js";
 import { badRequest, conflict, notFound } from "../../lib/errors.js";
 import { ProductModel } from "../catalog/product.model.js";
 import { sendEmail } from "../email/mailer.js";
+import { createRefund } from "../payments/paystack.client.js";
 import {
   orderDeliveredEmail,
   orderRefundedEmail,
@@ -105,15 +107,27 @@ export async function updateFulfilment(
 /**
  * Records a full refund of a paid order (cancelling it if it hasn't been
  * delivered), optionally puts the items back into stock, and reverses the
- * sales count. For bank transfers the money is sent back manually; staff
- * record that here.
+ * sales count. Bank transfers are paid back manually and recorded here; card
+ * payments are refunded through Paystack.
  */
 export async function refundOrder(orderId: string, input: Refund, by: string): Promise<OrderDoc> {
   const existing = await OrderModel.findById(orderId);
   if (!existing) throw notFound("Order not found");
   if (existing.paymentStatus !== "paid") throw conflict("Only paid orders can be refunded.");
-  if (existing.paymentMethod !== "bank_transfer") {
-    throw badRequest("Card refunds are made through Paystack, which isn't switched on yet.");
+  // Card payments are refunded through Paystack first; only then is the order updated
+  // (if that update failed, Paystack's refund webhook would still mark it refunded).
+  let provider: { id: string; status: string } | undefined;
+  if (existing.paymentMethod === "paystack") {
+    if (!existing.paystackRef) throw badRequest("This order has no Paystack payment to refund.");
+    if (!env.PAYSTACK_SECRET_KEY) {
+      throw badRequest("Paystack isn't configured, so this card payment can't be refunded here.");
+    }
+    provider = await createRefund({
+      transaction: existing.paystackRef,
+      amount: existing.total,
+      customerNote: input.reason,
+      merchantNote: `Refund of ${existing.reference} by ${by}`,
+    });
   }
 
   const now = new Date();
@@ -134,6 +148,12 @@ export async function refundOrder(orderId: string, input: Refund, by: string): P
               at: now,
               by,
               restocked: restock,
+              status: provider
+                ? provider.status === "processed"
+                  ? "processed"
+                  : "pending"
+                : "processed",
+              ...(provider ? { providerId: provider.id } : {}),
             },
             ...(existing.fulfilmentStatus !== "delivered" ? { fulfilmentStatus: "cancelled" } : {}),
             ...(restock ? { stockReleased: true } : {}),

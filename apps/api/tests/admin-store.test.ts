@@ -49,7 +49,7 @@ describe("store settings", () => {
       transferWindowHours: 12,
       freeDeliveryThreshold: 500_000_00,
       business: { whatsapp: "2348012345678" },
-      paystackAvailable: false,
+      paystackAvailable: true,
     });
     expect(res.body.updatedBy).toMatch(/Test admin/);
 

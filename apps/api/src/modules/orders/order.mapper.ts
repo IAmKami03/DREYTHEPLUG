@@ -60,6 +60,7 @@ export function toOrder(o: OrderDoc): Order {
             amount: o.refund.amount ?? 0,
             reason: o.refund.reason ?? "",
             at: o.refund.at.toISOString(),
+            status: o.refund.status ?? "processed",
           },
         }
       : {}),
@@ -126,11 +127,23 @@ export function toAdminOrder(o: OrderDoc): AdminOrder {
         }
       : {}),
     ...(o.user ? { userId: o.user.toString() } : {}),
+    ...(o.paymentMethod === "paystack"
+      ? {
+          paystack: {
+            ...(o.paystackRef ? { reference: o.paystackRef } : {}),
+            ...(o.paystack?.transactionId ? { transactionId: o.paystack.transactionId } : {}),
+            ...(o.paystack?.channel ? { channel: o.paystack.channel } : {}),
+            attempts: o.paystack?.attempts?.length ?? 0,
+          },
+        }
+      : {}),
+    ...(o.stockShortfall ? { stockShortfall: true } : {}),
     refund: o.refund?.at
       ? {
           amount: o.refund.amount ?? 0,
           reason: o.refund.reason ?? "",
           at: o.refund.at.toISOString(),
+          status: o.refund.status ?? "processed",
           ...(o.refund.reference ? { reference: o.refund.reference } : {}),
           ...(o.refund.by ? { by: o.refund.by } : {}),
           restocked: Boolean(o.refund.restocked),

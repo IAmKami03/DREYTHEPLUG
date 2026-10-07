@@ -31,7 +31,7 @@ function toStoreSettings(s: SettingsWithMeta): StoreSettings {
       hours: s.pickup?.hours ?? "",
     },
     orderAlertEmails: s.orderAlertEmails ?? [],
-    paystackAvailable: env.PAYSTACK_ENABLED,
+    paystackAvailable: env.paystackReady,
     ...(s.updatedAt ? { updatedAt: s.updatedAt.toISOString() } : {}),
     ...(s.updatedBy ? { updatedBy: s.updatedBy } : {}),
   };

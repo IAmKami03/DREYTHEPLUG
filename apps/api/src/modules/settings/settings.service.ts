@@ -14,12 +14,12 @@ export async function getSettings(): Promise<Settings> {
 }
 
 /**
- * Payment methods customers may use. Paystack also needs PAYSTACK_ENABLED and
- * keys on the server (Phase 5), so a settings change alone can't switch it on.
+ * Payment methods customers may use. Paystack also needs PAYSTACK_ENABLED and a
+ * secret key on the server, so a settings change alone can't switch it on.
  */
 export function enabledPaymentMethods(settings: Settings): PaymentMethod[] {
   return (settings.paymentMethods as PaymentMethod[]).filter(
-    (m) => m !== "paystack" || env.PAYSTACK_ENABLED,
+    (m) => m !== "paystack" || env.paystackReady,
   );
 }
 

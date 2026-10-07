@@ -24,6 +24,7 @@ import { checkoutRouter } from "./modules/checkout/checkout.routes.js";
 import { jobsRouter } from "./modules/jobs/jobs.routes.js";
 import { adminOrdersRouter } from "./modules/orders/admin-orders.routes.js";
 import { ordersRouter } from "./modules/orders/orders.routes.js";
+import { paymentsRouter } from "./modules/payments/payments.routes.js";
 import { adminReportsRouter } from "./modules/reports/reports.routes.js";
 import { adminSettingsRouter } from "./modules/settings/settings.routes.js";
 import { adminUploadsRouter } from "./modules/uploads/uploads.routes.js";
@@ -101,6 +102,7 @@ export function createApp(options: AppOptions = {}): Application {
   );
   v1.use(ordersRouter(checkoutLimiter));
   v1.use(jobsRouter());
+  v1.use(paymentsRouter());
 
   const admin = Router();
   admin.use(...requireRole("staff", "admin"));

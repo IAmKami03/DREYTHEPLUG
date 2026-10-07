@@ -1,6 +1,7 @@
 import { randomInt, timingSafeEqual } from "node:crypto";
 import mongoose, { type QueryFilter } from "mongoose";
 import type { PlaceOrderInput, PlacedOrder } from "@dtp/shared";
+import { env } from "../../config/env.js";
 import { runInBackground } from "../../lib/background.js";
 import { AppError, badRequest, conflict, notFound } from "../../lib/errors.js";
 import { logger } from "../../lib/logger.js";
@@ -15,6 +16,7 @@ import { sendEmail } from "../email/mailer.js";
 import {
   adminNewOrderEmail,
   adminProofUploadedEmail,
+  adminStockShortfallEmail,
   orderCancelledEmail,
   orderReceivedEmail,
   paymentConfirmedEmail,
@@ -185,13 +187,13 @@ export async function placeOrder(input: PlaceOrder, userId?: string): Promise<Pl
                 paymentMethod: input.paymentMethod,
                 paymentStatus: "awaiting_payment",
                 fulfilmentStatus: "pending",
-                ...(isTransfer
-                  ? {
-                      expiresAt: new Date(
-                        now.getTime() + (settings.transferWindowHours ?? 24) * 3_600_000,
-                      ),
-                    }
-                  : {}),
+                // Unpaid orders release their stock when the window passes.
+                expiresAt: new Date(
+                  now.getTime() +
+                    (isTransfer
+                      ? (settings.transferWindowHours ?? 24) * 3_600_000
+                      : env.PAYSTACK_PAYMENT_WINDOW_MINUTES * 60_000),
+                ),
                 accessTokenHash: sha256(accessToken),
                 history: [
                   { type: "placed", status: "awaiting_payment", message: "Order placed", at: now },
@@ -243,7 +245,7 @@ export async function placeOrder(input: PlaceOrder, userId?: string): Promise<Pl
   return { order: toOrder(placed), accessToken, bankAccounts: isTransfer ? bankAccounts : [] };
 }
 
-function notifyAdmins(
+export function notifyAdmins(
   settings: Settings,
   email: { subject: string; html: string; text: string },
   tag: string,
@@ -268,12 +270,16 @@ export async function expireOverdueOrders(
   const now = new Date();
   const candidates = await OrderModel.find(
     { paymentStatus: "awaiting_payment", expiresAt: { $lte: now }, ...extra },
-    { _id: 1 },
-  )
-    .limit(limit)
-    .lean();
+    { _id: 1, paymentMethod: 1, reference: 1, paystack: 1 },
+  ).limit(limit);
   let expired = 0;
-  for (const { _id } of candidates) {
+  for (const candidate of candidates) {
+    const { _id } = candidate;
+    // A card order may have been paid with the webhook missed: ask Paystack first.
+    if (candidate.paymentMethod === "paystack" && candidate.paystack?.attempts?.length) {
+      const { reconcilePaystackOrder } = await import("../payments/paystack.service.js");
+      if ((await reconcilePaystackOrder(candidate)) !== "unpaid") continue;
+    }
     const order = await OrderModel.findOneAndUpdate(
       { _id, paymentStatus: "awaiting_payment", expiresAt: { $lte: now } },
       {
@@ -361,7 +367,17 @@ export async function getOrderForViewer(reference: string, viewer: Viewer): Prom
  */
 export async function markOrderPaid(
   orderId: string,
-  opts: { by: string; message: string; paystackRef?: string },
+  opts: {
+    by: string;
+    message: string;
+    paystackRef?: string;
+    paystack?: { transactionId: string; channel?: string };
+    /**
+     * Card money has already been taken, so a late payment is recorded even if
+     * the items have sold out meanwhile (flagged for staff to refund or restock).
+     */
+    allowStockShortfall?: boolean;
+  },
 ): Promise<OrderDoc> {
   const existing = await OrderModel.findById(orderId);
   if (!existing) throw notFound("Order not found");
@@ -373,61 +389,106 @@ export async function markOrderPaid(
   }
 
   const now = new Date();
-  const session = await mongoose.startSession();
-  let paid: OrderDoc | null = null;
-  try {
-    await session.withTransaction(async () => {
-      const fresh = await OrderModel.findById(orderId).session(session);
-      if (!fresh) throw notFound("Order not found");
-      if (fresh.paymentStatus === "paid") {
-        paid = fresh;
-        return;
-      }
-      if (fresh.paymentStatus === "expired" || fresh.stockReleased) {
-        await reserveStock(stockLines(fresh), session);
-      }
-      const year = now.getFullYear();
-      const seq = await nextSequence(`receipt-${year}`, session);
-      paid = await OrderModel.findOneAndUpdate(
-        { _id: orderId, paymentStatus: { $in: ["awaiting_payment", "proof_uploaded", "expired"] } },
-        {
-          $set: {
-            paymentStatus: "paid",
-            paidAt: now,
-            fulfilmentStatus: "processing",
-            stockReleased: false,
-            receipt: { number: `RCP-${year}-${String(seq).padStart(6, "0")}`, issuedAt: now },
-            ...(opts.paystackRef ? { paystackRef: opts.paystackRef } : {}),
+  // Set only by the call that actually changes the status, so concurrent
+  // confirmations (double click, overlapping webhooks) send one receipt.
+  let transitioned = false;
+  const attempt = async (reserve: boolean): Promise<OrderDoc | null> => {
+    const session = await mongoose.startSession();
+    let paid: OrderDoc | null = null;
+    try {
+      await session.withTransaction(async () => {
+        const fresh = await OrderModel.findById(orderId).session(session);
+        if (!fresh) throw notFound("Order not found");
+        if (fresh.paymentStatus === "paid") {
+          paid = fresh;
+          return;
+        }
+        const needsStock = fresh.paymentStatus === "expired" || fresh.stockReleased;
+        if (needsStock && reserve) await reserveStock(stockLines(fresh), session);
+        const shortfall = needsStock && !reserve;
+        const year = now.getFullYear();
+        const seq = await nextSequence(`receipt-${year}`, session);
+        paid = await OrderModel.findOneAndUpdate(
+          {
+            _id: orderId,
+            paymentStatus: { $in: ["awaiting_payment", "proof_uploaded", "expired"] },
           },
-          $unset: { expiresAt: 1 },
-          $push: {
-            history: {
-              type: "payment",
-              status: "paid",
-              message: opts.message,
-              at: now,
-              by: opts.by,
+          {
+            $set: {
+              paymentStatus: "paid",
+              paidAt: now,
+              fulfilmentStatus: "processing",
+              // With a shortfall nothing was reserved, so there's nothing to give back later.
+              stockReleased: shortfall,
+              ...(shortfall ? { stockShortfall: true } : {}),
+              receipt: { number: `RCP-${year}-${String(seq).padStart(6, "0")}`, issuedAt: now },
+              ...(opts.paystackRef ? { paystackRef: opts.paystackRef } : {}),
+              ...(opts.paystack
+                ? {
+                    "paystack.transactionId": opts.paystack.transactionId,
+                    ...(opts.paystack.channel ? { "paystack.channel": opts.paystack.channel } : {}),
+                  }
+                : {}),
+            },
+            $unset: { expiresAt: 1 },
+            $push: {
+              history: {
+                $each: [
+                  { type: "payment", status: "paid", message: opts.message, at: now, by: opts.by },
+                  ...(shortfall
+                    ? [
+                        {
+                          type: "note",
+                          status: "note",
+                          message:
+                            "Paid after the payment window, but some items had sold out. Restock or refund this order.",
+                          at: now,
+                          by: "System",
+                        },
+                      ]
+                    : []),
+                ],
+              },
             },
           },
-        },
-        { returnDocument: "after", session },
-      );
-      if (!paid) throw conflict("This order was updated by someone else. Please refresh.");
-      for (const line of fresh.items) {
-        await ProductModel.updateOne(
-          { _id: line.product },
-          { $inc: { salesCount: line.quantity } },
-          { session },
+          { returnDocument: "after", session },
         );
-      }
-    });
-  } finally {
-    await session.endSession();
+        if (!paid) throw conflict("This order was updated by someone else. Please refresh.");
+        transitioned = true;
+        for (const line of fresh.items) {
+          await ProductModel.updateOne(
+            { _id: line.product },
+            { $inc: { salesCount: line.quantity } },
+            { session },
+          );
+        }
+      });
+    } finally {
+      await session.endSession();
+    }
+    return paid;
+  };
+
+  let paid: OrderDoc | null;
+  try {
+    paid = await attempt(true);
+  } catch (err) {
+    const outOfStock = err instanceof AppError && err.code === "OUT_OF_STOCK";
+    if (!opts.allowStockShortfall || !outOfStock) throw err;
+    paid = await attempt(false);
+    const settings = await getSettings();
+    if (paid && transitioned) {
+      notifyAdmins(
+        settings,
+        adminStockShortfallEmail({ order: paid, business: businessInfo(settings) }),
+        "admin-stock-shortfall",
+      );
+    }
   }
 
-  const order = paid as OrderDoc | null;
+  const order = paid;
   if (!order) throw notFound("Order not found");
-  {
+  if (transitioned) {
     const settings = await getSettings();
     const business = businessInfo(settings);
     runInBackground("payment-confirmed-email", async () => {

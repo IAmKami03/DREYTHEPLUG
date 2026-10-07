@@ -11,6 +11,8 @@ import {
 import { badRequest, AppError } from "../../lib/errors.js";
 import { optionalAuth, requireAuth } from "../../middleware/auth.js";
 import { validate } from "../../middleware/validate.js";
+import { env } from "../../config/env.js";
+import { startPaystackPayment } from "../payments/paystack.service.js";
 import { buildReceiptPdf } from "../receipts/receipt-pdf.js";
 import { getSettings } from "../settings/settings.service.js";
 import { PROOF_MAX_BYTES, sniffProofType, storeTransferProof } from "../uploads/proof-storage.js";
@@ -52,6 +54,7 @@ async function orderView(order: OrderDoc): Promise<OrderView> {
     ...(order.paymentMethod === "bank_transfer" && awaiting
       ? { bankAccounts: bankAccountsOf(await getSettings()) }
       : {}),
+    ...(order.paymentMethod === "paystack" ? { cardPaymentAvailable: env.paystackReady } : {}),
   };
 }
 
@@ -139,6 +142,18 @@ export function ordersRouter(checkoutLimiter: RequestHandler): Router {
       const stored = await storeTransferProof(file.buffer, type, order.reference);
       const updated = await attachTransferProof(order, { ...stored, contentType: type });
       res.json(await orderView(updated));
+    },
+  );
+
+  // Starts (or restarts) a card payment and returns Paystack's checkout URL.
+  router.post(
+    "/orders/:ref/paystack",
+    checkoutLimiter,
+    optionalAuth,
+    validate({ params: refParams }),
+    async (req, res) => {
+      const order = await getOrderForViewer(req.params.ref as string, viewerOf(req));
+      res.set("Cache-Control", "no-store").json(await startPaystackPayment(order));
     },
   );
 

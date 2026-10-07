@@ -275,7 +275,13 @@ export interface Order {
   carrier?: string;
   shippedAt?: string;
   deliveredAt?: string;
-  refund?: { amount: MinorUnits; reason: string; at: string };
+  refund?: {
+    amount: MinorUnits;
+    reason: string;
+    at: string;
+    /** Card refunds take a few days: pending until Paystack confirms. */
+    status: "pending" | "processed" | "failed";
+  };
   notes?: string;
   history: OrderEvent[];
 }
@@ -292,12 +298,17 @@ export interface OrderView {
   order: Order;
   /** Present while a bank transfer is awaited. */
   bankAccounts?: BankAccount[];
+  /** Card orders: whether "Pay now" can start a Paystack payment. */
+  cardPaymentAvailable?: boolean;
 }
 
 export interface AdminOrder extends Order {
   transferProof?: { uploadedAt: string; contentType: string };
   userId?: string;
   refund?: Order["refund"] & { reference?: string; by?: string; restocked: boolean };
+  paystack?: { reference?: string; transactionId?: string; channel?: string; attempts: number };
+  /** Paid by card after its window, when items had sold out: restock or refund. */
+  stockShortfall?: boolean;
 }
 
 export const adminOrderQuerySchema = z.object({
@@ -336,5 +347,5 @@ export const FULFILMENT_STATUS_LABELS: Record<FulfilmentStatus, string> = {
 
 export const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
   bank_transfer: "Bank transfer",
-  paystack: "Card / Paystack",
+  paystack: "Card, bank or USSD (Paystack)",
 };

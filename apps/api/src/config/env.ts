@@ -67,8 +67,17 @@ const envSchema = z.object({
   SEARCH_MODE: z.enum(["atlas", "text"]).default("text"),
   ATLAS_SEARCH_INDEX: z.string().default("products"),
 
-  // Paystack stays off until Phase 5 is complete and this is set to true.
+  // Card/bank/USSD payments through Paystack. Off unless set to true (with a secret key).
   PAYSTACK_ENABLED: booleanFlag.transform((v) => v ?? false),
+  PAYSTACK_SECRET_KEY: optionalString.pipe(
+    z
+      .string()
+      .regex(/^sk_(test|live)_\w+$/, "PAYSTACK_SECRET_KEY must start with sk_test_ or sk_live_")
+      .optional(),
+  ),
+  PAYSTACK_BASE_URL: z.url().default("https://api.paystack.co"),
+  // Unpaid card orders release their stock after this long.
+  PAYSTACK_PAYMENT_WINDOW_MINUTES: z.coerce.number().int().min(10).max(1440).default(60),
 
   // Shared secret for scheduled jobs (order expiry). Sent as the x-jobs-secret header.
   JOBS_SECRET: optionalString.pipe(
@@ -80,7 +89,12 @@ const envSchema = z.object({
   EMAIL_FROM_NAME: z.string().default("Dreytheplug"),
 });
 
-const parsed = envSchema.safeParse(process.env);
+const parsed = envSchema
+  .refine((e) => !e.PAYSTACK_ENABLED || e.PAYSTACK_SECRET_KEY, {
+    path: ["PAYSTACK_SECRET_KEY"],
+    message: "PAYSTACK_ENABLED=true needs PAYSTACK_SECRET_KEY",
+  })
+  .safeParse(process.env);
 
 if (!parsed.success) {
   const problems = parsed.error.issues.map((i) => `  - ${i.path.join(".")}: ${i.message}`);
@@ -97,6 +111,9 @@ export const env = {
   cookieSecure: data.COOKIE_SECURE ?? data.NODE_ENV === "production",
   /** First CLIENT_URL entry is the canonical storefront URL used in emails. */
   clientUrl: data.CLIENT_URL[0] as string,
+  /** Paystack is offered only when switched on and configured. */
+  paystackReady: data.PAYSTACK_ENABLED && Boolean(data.PAYSTACK_SECRET_KEY),
+  paystackTestMode: data.PAYSTACK_SECRET_KEY?.startsWith("sk_test_") ?? true,
 };
 
 export type Env = typeof env;

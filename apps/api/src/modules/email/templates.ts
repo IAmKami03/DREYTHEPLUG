@@ -120,7 +120,12 @@ export function orderReceivedEmail(opts: {
           "After paying, upload your transfer receipt (or send it to us on WhatsApp) so we can confirm it quickly.",
         )
       : "",
-    button(link, isTransfer ? "Upload proof of payment" : "View your order"),
+    isTransfer
+      ? ""
+      : paragraph(
+          `We'll email your receipt as soon as Paystack confirms your payment. If you didn't finish paying${deadline ? `, you can complete it from your order page before <strong>${escapeHtml(deadline)}</strong>` : ", you can complete it from your order page"}.`,
+        ),
+    button(link, isTransfer ? "Upload proof of payment" : "View or pay for your order"),
     itemsTable(order),
     totalsTable(order),
   ].join("");
@@ -375,6 +380,51 @@ export function adminProofUploadedEmail(opts: {
       business,
     }),
     text: `${order.customer.name} uploaded transfer proof for ${order.reference} (${formatPrice(order.total)}). Review: ${link}`,
+  };
+}
+
+export function adminStockShortfallEmail(opts: {
+  order: OrderDoc;
+  business: BusinessInfo;
+}): EmailContent {
+  const { order, business } = opts;
+  const link = `${env.clientUrl}/admin/orders/${order._id.toString()}`;
+  const body = [
+    heading(`Action needed: ${order.reference} paid, items sold out`),
+    paragraph(
+      `${escapeHtml(order.customer.name)} paid <strong>${formatPrice(order.total)}</strong> by card after the payment window had passed, and some of the items had already sold. Restock the items or refund the order.`,
+    ),
+    itemsTable(order),
+    button(link, "Open the order"),
+  ].join("");
+  return {
+    subject: `Action needed: ${order.reference} paid but items sold out`,
+    html: emailLayout({ preheader: "Restock or refund this order", body, business }),
+    text: `${order.reference} was paid (${formatPrice(order.total)}) after its window, but items had sold out. Restock or refund: ${link}`,
+  };
+}
+
+/** Something about a Paystack payment needs a person (amount mismatch, paid after cancelling, failed refund). */
+export function adminPaymentProblemEmail(opts: {
+  reference: string;
+  orderId?: string;
+  problem: string;
+  business: BusinessInfo;
+}): EmailContent {
+  const { reference, orderId, problem, business } = opts;
+  const link = orderId
+    ? `${env.clientUrl}/admin/orders/${orderId}`
+    : `${env.clientUrl}/admin/orders`;
+  const body = [
+    heading(`Payment problem: ${reference}`),
+    paragraph(escapeHtml(problem)),
+    paragraph("Check the transaction in your Paystack dashboard before doing anything else."),
+    button(link, "Open in dashboard"),
+  ].join("");
+  return {
+    subject: `Payment problem: ${reference}`,
+    html: emailLayout({ preheader: problem, body, business }),
+    text: `Payment problem with ${reference}: ${problem} ${link}`,
   };
 }
 

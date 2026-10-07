@@ -1,4 +1,5 @@
 import request from "supertest";
+import { env } from "../src/config/env.js";
 import { beforeEach, describe, expect, it } from "vitest";
 import { ProductModel } from "../src/modules/catalog/product.model.js";
 import { couponDiscount } from "../src/modules/checkout/pricing.js";
@@ -145,13 +146,19 @@ describe("checkout settings", () => {
     expect(JSON.stringify(res.body)).not.toContain("0123456789");
   });
 
-  it("keeps Paystack off while PAYSTACK_ENABLED is false, even if settings list it", async () => {
+  it("keeps Paystack off while the server isn't set up for it, even if settings list it", async () => {
     await SettingsModel.updateOne(
       { key: "store" },
       { paymentMethods: ["bank_transfer", "paystack"] },
     );
-    const res = await request(app).get("/api/v1/checkout/settings");
-    expect(res.body.paymentMethods).toEqual(["bank_transfer"]);
+    // Tests run with Paystack configured; switch it off for this case.
+    env.paystackReady = false;
+    try {
+      const res = await request(app).get("/api/v1/checkout/settings");
+      expect(res.body.paymentMethods).toEqual(["bank_transfer"]);
+    } finally {
+      env.paystackReady = true;
+    }
   });
 });
 

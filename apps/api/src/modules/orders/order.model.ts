@@ -73,7 +73,16 @@ const orderSchema = new Schema(
     // Unpaid bank transfers are cancelled (and stock released) after this time.
     expiresAt: { type: Date },
     paidAt: { type: Date },
+    // The Paystack transaction reference that paid this order.
     paystackRef: { type: String, sparse: true, unique: true },
+    paystack: {
+      // One per checkout attempt (a customer may close Paystack and try again).
+      attempts: { type: [{ reference: String, createdAt: Date, _id: false }], default: undefined },
+      transactionId: String,
+      channel: String,
+    },
+    // Paid after its window, when the items had already been sold: staff must refund or restock.
+    stockShortfall: { type: Boolean },
     transferProof: {
       publicId: String,
       resourceType: String,
@@ -94,6 +103,9 @@ const orderSchema = new Schema(
       at: Date,
       by: String,
       restocked: Boolean,
+      // Card refunds are processed by Paystack: pending → processed (or failed).
+      status: { type: String, enum: ["pending", "processed", "failed"] },
+      providerId: String,
     },
     // SHA-256 of the guest access token; the token itself is only ever shown to the customer.
     accessTokenHash: { type: String, required: true, select: false },
@@ -108,6 +120,7 @@ orderSchema.index({ paymentStatus: 1, expiresAt: 1 });
 orderSchema.index({ createdAt: -1 });
 orderSchema.index({ paymentStatus: 1, paidAt: -1 });
 orderSchema.index({ fulfilmentStatus: 1 });
+orderSchema.index({ "paystack.attempts.reference": 1 });
 orderSchema.index({ "customer.phone": 1 });
 orderSchema.index({ "customer.email": 1 });
 

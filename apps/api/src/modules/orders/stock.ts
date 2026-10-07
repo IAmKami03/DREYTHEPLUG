@@ -1,5 +1,5 @@
 import type { ClientSession, Types } from "mongoose";
-import { conflict } from "../../lib/errors.js";
+import { AppError } from "../../lib/errors.js";
 import { ProductModel } from "../catalog/product.model.js";
 
 export interface StockLine {
@@ -47,11 +47,11 @@ export async function reserveStock(lines: StockLine[], session: ClientSession): 
     );
     if (res.modifiedCount !== 1) {
       const label = line.variantLabel ? ` (${line.variantLabel})` : "";
-      throw conflict(
+      throw new AppError(
+        409,
+        "OUT_OF_STOCK",
         `Sorry, ${line.name}${label} just sold out or has less stock than you asked for.`,
-        {
-          [`item.${line.variant.toString()}`]: "Not enough stock",
-        },
+        { [`item.${line.variant.toString()}`]: "Not enough stock" },
       );
     }
   }
