@@ -5,6 +5,7 @@ gaming. Customers pay by bank transfer, or by card, bank or USSD through Paystac
 receipt by email.
 
 - [Stack](#stack)
+- [Quick look (no setup)](#quick-look-no-setup)
 - [Run it locally](#run-it-locally)
 - [Environment variables](#environment-variables)
 - [Testing](#testing)
@@ -24,6 +25,18 @@ receipt by email.
 Hosting: storefront on **Vercel**, API on **Render**, database on **MongoDB Atlas**. The browser only
 ever talks to the storefront's own domain: Vercel forwards `/api/*` to Render, which keeps the
 httpOnly auth cookies first-party.
+
+## Quick look (no setup)
+
+```bash
+npm install
+npm run demo
+```
+
+Open <http://localhost:5173>. This runs everything against an in-memory database loaded with
+sample products, delivery zones and the `WELCOME10` coupon, plus a fake Paystack (nothing is
+charged). The admin dashboard is at `/admin`; sign in with `e2e.admin@dreytheplug.test` /
+`E2eAdminPass1`. Nothing is saved: data resets every time you start it.
 
 ## Run it locally
 
@@ -78,21 +91,22 @@ mongosh --eval "rs.initiate()"
 
 ### Scripts
 
-| Command                                              | What it does                                                        |
-| ---------------------------------------------------- | ------------------------------------------------------------------- |
-| `npm run dev`                                        | API and storefront together, with reload                            |
-| `npm run build`                                      | Production builds of the API (tsup) and the storefront              |
-| `npm run lint`                                       | ESLint                                                              |
-| `npm run format`                                     | Prettier (Tailwind classes sorted)                                  |
-| `npm run typecheck`                                  | TypeScript strict mode everywhere                                   |
-| `npm test`                                           | Unit and integration tests (Vitest)                                 |
-| `npm run test:e2e`                                   | Playwright end-to-end and accessibility tests                       |
-| `npm run perf`                                       | Lighthouse against a running site (see [Performance](#performance)) |
-| `npm run seed -w @dtp/api`                           | Load the sample catalogue (**replaces** catalogue data)             |
-| `npm run create-admin -w @dtp/api`                   | Create or promote an admin account                                  |
-| `npm run search:index -w @dtp/api`                   | Create the Atlas Search index                                       |
-| `npm run receipt:preview -w @dtp/api -- receipt.pdf` | Render a sample PDF receipt                                         |
-| `npm run brand:assets`                               | Regenerate logo, favicon and app icons from `assets/images`         |
+| Command                                              | What it does                                                                   |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------ |
+| `npm run demo`                                       | Everything with sample data, no setup (see [Quick look](#quick-look-no-setup)) |
+| `npm run dev`                                        | API and storefront together, with reload                                       |
+| `npm run build`                                      | Production builds of the API (tsup) and the storefront                         |
+| `npm run lint`                                       | ESLint                                                                         |
+| `npm run format`                                     | Prettier (Tailwind classes sorted)                                             |
+| `npm run typecheck`                                  | TypeScript strict mode everywhere                                              |
+| `npm test`                                           | Unit and integration tests (Vitest)                                            |
+| `npm run test:e2e`                                   | Playwright end-to-end and accessibility tests                                  |
+| `npm run perf`                                       | Lighthouse against a running site (see [Performance](#performance))            |
+| `npm run seed -w @dtp/api`                           | Load the sample catalogue (**replaces** catalogue data)                        |
+| `npm run create-admin -w @dtp/api`                   | Create or promote an admin account                                             |
+| `npm run search:index -w @dtp/api`                   | Create the Atlas Search index                                                  |
+| `npm run receipt:preview -w @dtp/api -- receipt.pdf` | Render a sample PDF receipt                                                    |
+| `npm run brand:assets`                               | Regenerate logo, favicon and app icons from `assets/images`                    |
 
 ## Environment variables
 

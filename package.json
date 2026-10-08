@@ -22,7 +22,8 @@
     "brand:assets": "node scripts/brand-assets.mjs",
     "test:e2e": "playwright test",
     "perf:serve": "node scripts/serve-web-build.mjs",
-    "perf": "node scripts/lighthouse.mjs"
+    "perf": "node scripts/lighthouse.mjs",
+    "demo": "node scripts/demo.mjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.13.0",
