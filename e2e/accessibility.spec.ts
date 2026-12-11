@@ -17,6 +17,10 @@ async function expectNoViolations(page: Page, label: string) {
   expect(summary, `${label}\n${summary.join("\n")}`).toEqual([]);
 }
 
+// Each test scans many pages in turn; on a cold dev server that outruns the
+// default per-test limit, so give these tests triple the time.
+test.slow();
+
 /** Visit, wait for the page to settle, scan. */
 async function scan(page: Page, path: string, ready: () => Promise<void>) {
   await page.goto(path);
