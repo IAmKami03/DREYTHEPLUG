@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { Link } from "react-router";
+import { KeyRound, Mail } from "lucide-react";
 import { forgotPasswordSchema } from "@dtp/shared";
 import { AuthCard } from "~/components/auth/auth-card";
 import { Alert } from "~/components/ui/alert";
@@ -40,6 +41,7 @@ export default function ForgotPassword() {
     <AuthCard
       title="Forgot your password?"
       subtitle="Enter your email and we'll send you a link to choose a new one."
+      icon={KeyRound}
       footer={
         <Link to="/sign-in" className="font-semibold text-primary hover:underline">
           Back to sign in
@@ -53,10 +55,12 @@ export default function ForgotPassword() {
           name="email"
           type="email"
           autoComplete="email"
+          placeholder="you@example.com"
+          icon={Mail}
           error={errors.email}
           required
         />
-        <Button type="submit" size="lg" loading={forgot.isPending}>
+        <Button type="submit" variant="gradient" size="lg" loading={forgot.isPending}>
           Send reset link
         </Button>
       </form>

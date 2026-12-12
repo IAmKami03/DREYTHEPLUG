@@ -1,11 +1,13 @@
 import { useState, type FormEvent } from "react";
 import { Link } from "react-router";
+import { Mail } from "lucide-react";
 import { loginSchema, type PublicUser } from "@dtp/shared";
 import { useLogin } from "~/lib/auth";
 import { apiErrorToForm, parseForm, type FieldErrors } from "~/lib/form";
 import { Alert } from "../ui/alert";
 import { Button } from "../ui/button";
 import { Field } from "../ui/field";
+import { PasswordField } from "../ui/password-field";
 
 export function SignInForm({ onSuccess }: { onSuccess: (user: PublicUser) => void }) {
   const login = useLogin();
@@ -36,13 +38,14 @@ export function SignInForm({ onSuccess }: { onSuccess: (user: PublicUser) => voi
         name="email"
         type="email"
         autoComplete="email"
+        placeholder="you@example.com"
+        icon={Mail}
         error={errors.email}
         required
       />
-      <Field
+      <PasswordField
         label="Password"
         name="password"
-        type="password"
         autoComplete="current-password"
         error={errors.password}
         required
@@ -52,7 +55,7 @@ export function SignInForm({ onSuccess }: { onSuccess: (user: PublicUser) => voi
           Forgot password?
         </Link>
       </div>
-      <Button type="submit" size="lg" loading={login.isPending}>
+      <Button type="submit" variant="gradient" size="lg" loading={login.isPending}>
         Sign in
       </Button>
     </form>

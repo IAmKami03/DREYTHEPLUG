@@ -13,7 +13,7 @@ test("sign up → save to wishlist → checkout saves the address → order hist
   await page.getByLabel("Full name").fill("Amaka Eze");
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Phone (optional)").fill("08035551234");
-  await page.getByLabel("Password").fill("AmakaPass123");
+  await page.getByLabel("Password", { exact: true }).fill("AmakaPass123");
   await page.getByRole("button", { name: /Create account/ }).click();
   await expect(page.getByRole("heading", { name: "Hi, Amaka" })).toBeVisible();
 

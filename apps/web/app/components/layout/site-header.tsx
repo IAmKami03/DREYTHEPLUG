@@ -1,9 +1,19 @@
 import { useEffect } from "react";
 import { Link, NavLink, useLocation } from "react-router";
-import { Heart, Menu, ShieldCheck, ShoppingCart, Truck, User, X } from "lucide-react";
+import {
+  Heart,
+  LayoutDashboard,
+  Menu,
+  ShieldCheck,
+  ShoppingCart,
+  Truck,
+  User,
+  X,
+} from "lucide-react";
 import { useMe } from "~/lib/auth";
 import { cn } from "~/lib/cn";
 import { mainCategories } from "~/lib/nav";
+import { canUseDashboard } from "~/lib/roles";
 import { cartCount as cartCountOf, useCartStore } from "~/stores/cart";
 import { useUiStore } from "~/stores/ui";
 import { Container } from "../ui/container";
@@ -43,6 +53,7 @@ export function SiteHeader() {
   }, [location.pathname, closeMobileMenu]);
 
   const cartItems = useCartStore((s) => cartCountOf(s.lines));
+  const showAdmin = canUseDashboard(user?.role);
 
   return (
     // Solid white: the logo file has a white background, so a translucent header would show its edges.
@@ -76,6 +87,16 @@ export function SiteHeader() {
           <SearchForm id="search-desktop" className="mx-4 hidden max-w-xl flex-1 md:block" />
 
           <nav aria-label="Account" className="ml-auto flex items-center gap-1">
+            {showAdmin && (
+              <Link
+                to="/admin"
+                className="mr-1 inline-flex h-10 shrink-0 items-center gap-2 rounded-xl bg-surface px-2.5 text-sm font-semibold text-primary transition-colors hover:bg-primary hover:text-white sm:px-3.5"
+              >
+                <LayoutDashboard className="size-5" aria-hidden="true" />
+                <span className="sr-only sm:not-sr-only">Admin</span>
+                <span className="sr-only"> dashboard</span>
+              </Link>
+            )}
             <Link
               to={user ? "/account" : "/sign-in"}
               className={cn(iconLink, "inline-flex")}
@@ -144,6 +165,17 @@ export function SiteHeader() {
                   </Link>
                 </li>
               ))}
+              {showAdmin && (
+                <li>
+                  <Link
+                    to="/admin"
+                    className="flex items-center gap-2 py-3 text-base font-semibold text-primary"
+                  >
+                    <LayoutDashboard className="size-5" aria-hidden="true" />
+                    Admin dashboard
+                  </Link>
+                </li>
+              )}
               <li>
                 <Link
                   to="/track-order"

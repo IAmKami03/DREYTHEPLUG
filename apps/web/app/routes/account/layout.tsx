@@ -1,11 +1,21 @@
 import { NavLink, Outlet, redirect, useNavigate } from "react-router";
-import { Heart, LayoutGrid, LoaderCircle, LogOut, MapPin, Package, UserRound } from "lucide-react";
+import {
+  Heart,
+  LayoutDashboard,
+  LayoutGrid,
+  LoaderCircle,
+  LogOut,
+  MapPin,
+  Package,
+  UserRound,
+} from "lucide-react";
 import type { PublicUser } from "@dtp/shared";
 import { Button } from "~/components/ui/button";
 import { Container } from "~/components/ui/container";
 import { api } from "~/lib/api";
 import { useLogout, useMe } from "~/lib/auth";
 import { cn } from "~/lib/cn";
+import { canUseDashboard } from "~/lib/roles";
 import { seo } from "~/lib/seo";
 import type { Route } from "./+types/layout";
 
@@ -79,6 +89,17 @@ export default function AccountLayout({ loaderData }: Route.ComponentProps) {
                   </NavLink>
                 </li>
               ))}
+              {canUseDashboard(user.role) && (
+                <li className="shrink-0 lg:mt-2 lg:border-t lg:border-line lg:pt-3">
+                  <NavLink
+                    to="/admin"
+                    className="flex items-center gap-2 rounded-lg bg-surface px-3 py-2 text-sm font-semibold whitespace-nowrap text-primary hover:bg-primary hover:text-white"
+                  >
+                    <LayoutDashboard className="size-4" aria-hidden="true" />
+                    Admin dashboard
+                  </NavLink>
+                </li>
+              )}
             </ul>
           </nav>
           <div className="mt-4 hidden lg:block">

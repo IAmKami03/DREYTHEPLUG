@@ -2,11 +2,19 @@
 // sample data, a demo admin, a fake Paystack, the API and the storefront.
 // Nothing is saved: every restart starts fresh.
 //
-//   npm run demo     →  http://localhost:5173
+//   npm run demo                       →  http://localhost:5173
+//   npm run demo -- --web-port 5175    →  alongside a dev server already on 5173
 import { spawn } from "node:child_process";
+import { parseArgs } from "node:util";
 
-const API_PORT = "4100";
-const WEB_PORT = "5173";
+const { values } = parseArgs({
+  options: {
+    "web-port": { type: "string", default: "5173" },
+    "api-port": { type: "string", default: "4100" },
+  },
+});
+const API_PORT = values["api-port"];
+const WEB_PORT = values["web-port"];
 
 const run = (name, args, env) => {
   const child = spawn("npm", args, {

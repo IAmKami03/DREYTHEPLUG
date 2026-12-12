@@ -45,8 +45,12 @@ test("storefront pages meet WCAG AA", async ({ page }) => {
   await scan(page, "/contact", h1("Contact us"));
   await scan(page, "/about", h1("About us"));
   await scan(page, "/policies/returns", h1("Returns & refunds"));
-  await scan(page, "/sign-in", () => expect(page.getByLabel("Password")).toBeVisible());
-  await scan(page, "/sign-up", () => expect(page.getByLabel("Password")).toBeVisible());
+  await scan(page, "/sign-in", () =>
+    expect(page.getByLabel("Password", { exact: true })).toBeVisible(),
+  );
+  await scan(page, "/sign-up", () =>
+    expect(page.getByLabel("Password", { exact: true })).toBeVisible(),
+  );
   await scan(page, "/this-page-does-not-exist", h1(/not found/i));
 
   // Cart and checkout with an item in the cart, including validation errors shown.
@@ -62,7 +66,7 @@ test("storefront pages meet WCAG AA", async ({ page }) => {
 test("account and admin pages meet WCAG AA", async ({ page }) => {
   await page.goto("/sign-in?redirect=/admin");
   await page.getByLabel("Email").fill(ADMIN.email);
-  await page.getByLabel("Password").fill(ADMIN.password);
+  await page.getByLabel("Password", { exact: true }).fill(ADMIN.password);
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible();
   await expectNoViolations(page, "/admin");

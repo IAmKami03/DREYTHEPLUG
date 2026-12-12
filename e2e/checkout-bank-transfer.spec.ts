@@ -70,7 +70,7 @@ test("browse → cart → bank-transfer checkout → admin confirms → paid →
   const admin = await adminContext.newPage();
   await admin.goto("/sign-in?redirect=/admin/orders");
   await admin.getByLabel("Email").fill(ADMIN.email);
-  await admin.getByLabel("Password").fill(ADMIN.password);
+  await admin.getByLabel("Password", { exact: true }).fill(ADMIN.password);
   await admin.getByRole("button", { name: "Sign in" }).click();
   await expect(admin.getByRole("heading", { name: "Orders" })).toBeVisible();
   await admin.getByRole("link", { name: reference }).click();

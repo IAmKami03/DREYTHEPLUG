@@ -1,4 +1,4 @@
-import { Link, useNavigate, useSearchParams } from "react-router";
+import { useNavigate, useSearchParams } from "react-router";
 import { AuthCard } from "~/components/auth/auth-card";
 import { SignInForm } from "~/components/auth/sign-in-form";
 import { safeRedirect } from "~/lib/redirect";
@@ -13,19 +13,9 @@ export default function SignIn() {
 
   return (
     <AuthCard
-      title="Sign in"
-      subtitle="Welcome back. Sign in to see your orders and saved items."
-      footer={
-        <>
-          New to Dreytheplug?{" "}
-          <Link
-            to={`/sign-up?redirect=${encodeURIComponent(redirectTo)}`}
-            className="font-semibold text-primary hover:underline"
-          >
-            Create an account
-          </Link>
-        </>
-      }
+      title="Welcome back"
+      subtitle="Sign in to see your orders, receipts and saved gadgets."
+      tab={{ active: "sign-in", redirectTo }}
     >
       <SignInForm onSuccess={() => navigate(redirectTo, { replace: true })} />
     </AuthCard>
