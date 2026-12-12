@@ -58,7 +58,7 @@ export default function AdminProducts() {
 
       <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div
-          className="flex gap-1 overflow-x-auto rounded-xl bg-white p-1"
+          className="flex gap-1 overflow-x-auto rounded-xl bg-card p-1"
           role="tablist"
           aria-label="Status"
         >
@@ -71,7 +71,7 @@ export default function AdminProducts() {
               onClick={() => update({ status: t.value })}
               className={cn(
                 "rounded-lg px-3 py-1.5 text-sm font-medium whitespace-nowrap",
-                status === t.value ? "bg-primary text-white" : "text-ink hover:bg-surface",
+                status === t.value ? "bg-brand text-white" : "text-ink hover:bg-surface",
               )}
             >
               {t.label}
@@ -111,7 +111,7 @@ export default function AdminProducts() {
         role="region"
         aria-label="Products (scrolls sideways)"
         tabIndex={0}
-        className="overflow-x-auto rounded-[var(--radius-card)] border border-line bg-white focus-visible:ring-2 focus-visible:ring-secondary focus-visible:outline-none"
+        className="overflow-x-auto rounded-[var(--radius-card)] border border-line bg-card focus-visible:ring-2 focus-visible:ring-secondary focus-visible:outline-none"
       >
         <table className="w-full min-w-[720px] text-sm">
           <thead className="border-b border-line bg-surface text-left text-xs tracking-wide text-muted uppercase">

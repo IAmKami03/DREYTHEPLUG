@@ -48,7 +48,7 @@ export function VariantPicker({ variants, selected, onSelect }: Props) {
                     "min-h-11 rounded-xl border px-4 text-sm font-medium transition-colors",
                     isSelected
                       ? "border-primary bg-surface text-primary ring-1 ring-primary"
-                      : "border-line bg-white text-ink hover:border-secondary",
+                      : "border-line bg-card text-ink hover:border-secondary",
                     state !== "available" && !isSelected && "text-muted",
                     state === "out_of_stock" && "line-through decoration-muted",
                     state === "unavailable" && "border-dashed",

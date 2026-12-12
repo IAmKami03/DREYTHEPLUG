@@ -138,7 +138,7 @@ export function SearchForm({ className, id }: { className?: string; id: string }
           aria-autocomplete="list"
           aria-activedescendant={activeId}
           placeholder="Search phones, laptops, accessories…"
-          className="h-11 w-full rounded-xl border border-line bg-surface pr-12 pl-4 text-base text-ink outline-none placeholder:text-muted focus:border-secondary focus:bg-white focus:ring-2 focus:ring-secondary/30"
+          className="h-11 w-full rounded-xl border border-line bg-surface pr-12 pl-4 text-base text-ink outline-none placeholder:text-muted focus:border-secondary focus:bg-card focus:ring-2 focus:ring-secondary/30"
         />
         <button
           type="submit"
@@ -154,7 +154,7 @@ export function SearchForm({ className, id }: { className?: string; id: string }
         role="listbox"
         aria-label="Suggestions"
         hidden={!showList}
-        className="absolute inset-x-0 top-full z-40 mt-1 max-h-[70vh] overflow-y-auto rounded-xl border border-line bg-white py-1 shadow-lg"
+        className="absolute inset-x-0 top-full z-40 mt-1 max-h-[70vh] overflow-y-auto rounded-xl border border-line bg-card py-1 shadow-lg"
       >
         {options.map((o, i) => {
           return (

@@ -276,7 +276,7 @@ export default function OrderPage() {
         <div className="grid gap-6 md:grid-cols-[1fr_18rem]">
           <section
             aria-labelledby="items"
-            className="rounded-[var(--radius-card)] border border-line bg-white p-5"
+            className="rounded-[var(--radius-card)] border border-line bg-card p-5"
           >
             <h2 id="items" className="mb-4 text-base font-semibold">
               Items
@@ -316,7 +316,7 @@ export default function OrderPage() {
           </section>
 
           <aside className="space-y-4 text-sm">
-            <div className="rounded-[var(--radius-card)] border border-line bg-white p-5">
+            <div className="rounded-[var(--radius-card)] border border-line bg-card p-5">
               <h2 className="mb-2 font-semibold">
                 {order.deliveryMethod === "pickup" ? "Pickup" : "Delivery"}
               </h2>
@@ -369,7 +369,7 @@ export default function OrderPage() {
                 </div>
               )}
             </div>
-            <div className="rounded-[var(--radius-card)] border border-line bg-white p-5">
+            <div className="rounded-[var(--radius-card)] border border-line bg-card p-5">
               <h2 className="mb-2 font-semibold">Payment</h2>
               <p className="text-muted">{PAYMENT_METHOD_LABELS[order.paymentMethod]}</p>
             </div>

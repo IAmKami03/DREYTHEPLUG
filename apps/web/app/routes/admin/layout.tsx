@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { ADMIN_ROLES, type PublicUser } from "@dtp/shared";
 import { Logo } from "~/components/layout/logo";
+import { ThemeOptions } from "~/components/layout/theme-switch";
 import { api } from "~/lib/api";
 import { cn } from "~/lib/cn";
 import { seo } from "~/lib/seo";
@@ -88,7 +89,7 @@ export default function AdminLayout({ loaderData }: Route.ComponentProps) {
             className={({ isActive }) =>
               cn(
                 "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium",
-                isActive ? "bg-primary text-white" : "text-ink hover:bg-surface",
+                isActive ? "bg-brand text-white" : "text-ink hover:bg-surface",
               )
             }
           >
@@ -107,7 +108,7 @@ export default function AdminLayout({ loaderData }: Route.ComponentProps) {
 
   return (
     <div className="min-h-dvh bg-surface lg:grid lg:grid-cols-[15rem_1fr]">
-      <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-line bg-white px-4 lg:hidden">
+      <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-line bg-card px-4 lg:hidden">
         <button
           type="button"
           onClick={() => setOpenOn(open ? null : location.pathname)}
@@ -125,17 +126,19 @@ export default function AdminLayout({ loaderData }: Route.ComponentProps) {
         <Logo className="h-7" />
       </header>
       {open && (
-        <div id="admin-nav" className="border-b border-line bg-white lg:hidden">
+        <div id="admin-nav" className="border-b border-line bg-card lg:hidden">
           {links}
+          <ThemeOptions className="px-4 pb-4" />
         </div>
       )}
 
-      <aside className="sticky top-0 hidden h-dvh flex-col border-r border-line bg-white lg:flex">
+      <aside className="sticky top-0 hidden h-dvh flex-col border-r border-line bg-card lg:flex">
         <div className="border-b border-line p-4">
           <Logo className="h-8" />
         </div>
         <div className="flex-1 overflow-y-auto">{links}</div>
-        <p className="border-t border-line p-4 text-xs text-muted">
+        <ThemeOptions className="border-t border-line px-4 pt-3 pb-1" />
+        <p className="p-4 text-xs text-muted">
           Signed in as <span className="font-medium text-ink">{user.name}</span> ({user.role})
         </p>
       </aside>

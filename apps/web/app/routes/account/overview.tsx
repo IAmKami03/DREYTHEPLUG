@@ -28,7 +28,7 @@ export default function AccountOverview() {
           <li key={to}>
             <Link
               to={to}
-              className="flex h-full flex-col gap-2 rounded-[var(--radius-card)] border border-line bg-white p-4 hover:border-secondary"
+              className="flex h-full flex-col gap-2 rounded-[var(--radius-card)] border border-line bg-card p-4 hover:border-secondary"
             >
               <Icon className="size-5 text-secondary" aria-hidden="true" />
               <span className="text-sm font-medium">{label}</span>

@@ -53,7 +53,7 @@ export function CardPaymentPanel({
     return (
       <section
         aria-live="polite"
-        className="flex items-center gap-3 rounded-[var(--radius-card)] border-2 border-primary bg-white p-5"
+        className="flex items-center gap-3 rounded-[var(--radius-card)] border-2 border-primary bg-card p-5"
       >
         <LoaderCircle className="size-6 shrink-0 animate-spin text-primary" aria-hidden="true" />
         <div>
@@ -69,7 +69,7 @@ export function CardPaymentPanel({
   return (
     <section
       aria-labelledby="card-payment"
-      className="rounded-[var(--radius-card)] border-2 border-primary bg-white p-5"
+      className="rounded-[var(--radius-card)] border-2 border-primary bg-card p-5"
     >
       <h2 id="card-payment" className="flex items-center gap-2 text-lg font-semibold">
         <CreditCard className="size-5 text-primary" aria-hidden="true" />

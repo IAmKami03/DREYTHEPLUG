@@ -18,7 +18,7 @@ export function OrderProgress({
   return (
     <section
       aria-labelledby="order-progress"
-      className={cn("rounded-[var(--radius-card)] border border-line bg-white p-5", className)}
+      className={cn("rounded-[var(--radius-card)] border border-line bg-card p-5", className)}
     >
       <h2 id="order-progress" className="sr-only">
         Order progress
@@ -51,7 +51,7 @@ export function OrderProgress({
               <Icon
                 aria-hidden="true"
                 className={cn(
-                  "relative size-6 shrink-0 bg-white",
+                  "relative size-6 shrink-0 bg-card",
                   s.state === "done"
                     ? "text-success"
                     : s.state === "current"

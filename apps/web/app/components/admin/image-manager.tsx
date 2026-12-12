@@ -128,11 +128,11 @@ export function ImageManager({ images, onChange, folder = "products", max = 12, 
               className="aspect-square w-full object-contain"
             />
             {i === 0 && (
-              <span className="absolute top-1 left-1 rounded bg-primary px-1.5 py-0.5 text-[10px] font-bold text-white">
+              <span className="absolute top-1 left-1 rounded bg-brand px-1.5 py-0.5 text-[10px] font-bold text-white">
                 Main
               </span>
             )}
-            <div className="flex justify-between border-t border-line bg-white p-1">
+            <div className="flex justify-between border-t border-line bg-card p-1">
               <button
                 type="button"
                 disabled={i === 0}

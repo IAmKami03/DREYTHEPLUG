@@ -36,7 +36,7 @@ export default function FaqPage() {
           <h2 id={`faq-${topic.topic}`} className="text-xl font-semibold">
             {topic.topic}
           </h2>
-          <div className="mt-3 divide-y divide-line rounded-[var(--radius-card)] border border-line bg-white">
+          <div className="mt-3 divide-y divide-line rounded-[var(--radius-card)] border border-line bg-card">
             {topic.items.map((f) => (
               <details key={f.q} className="group">
                 <summary className="flex cursor-pointer list-none items-center justify-between gap-3 p-4 font-medium hover:text-primary [&::-webkit-details-marker]:hidden">

@@ -19,10 +19,11 @@ import { useUiStore } from "~/stores/ui";
 import { Container } from "../ui/container";
 import { Logo } from "./logo";
 import { SearchForm } from "./search-form";
+import { ThemeMenu } from "./theme-switch";
 
 function AnnouncementBar() {
   return (
-    <div className="bg-primary text-white">
+    <div className="bg-brand text-white">
       <Container className="flex h-9 items-center justify-center gap-6 text-xs font-medium sm:text-sm">
         <span className="inline-flex items-center gap-1.5">
           <ShieldCheck className="size-4" aria-hidden="true" />
@@ -56,11 +57,11 @@ export function SiteHeader() {
   const showAdmin = canUseDashboard(user?.role);
 
   return (
-    // Solid white: the logo file has a white background, so a translucent header would show its edges.
-    <header className="sticky top-0 z-30 bg-white">
+    // Solid (not translucent): the logo file has a white background, so see-through would show its edges.
+    <header className="sticky top-0 z-30 bg-card">
       <a
         href="#main"
-        className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:rounded-lg focus:bg-primary focus:px-4 focus:py-2 focus:text-white"
+        className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:rounded-lg focus:bg-brand focus:px-4 focus:py-2 focus:text-white"
       >
         Skip to content
       </a>
@@ -90,13 +91,14 @@ export function SiteHeader() {
             {showAdmin && (
               <Link
                 to="/admin"
-                className="mr-1 inline-flex h-10 shrink-0 items-center gap-2 rounded-xl bg-surface px-2.5 text-sm font-semibold text-primary transition-colors hover:bg-primary hover:text-white sm:px-3.5"
+                className="mr-1 inline-flex h-10 shrink-0 items-center gap-2 rounded-xl bg-surface px-2.5 text-sm font-semibold text-primary transition-colors hover:bg-brand hover:text-white sm:px-3.5"
               >
                 <LayoutDashboard className="size-5" aria-hidden="true" />
                 <span className="sr-only sm:not-sr-only">Admin</span>
                 <span className="sr-only"> dashboard</span>
               </Link>
             )}
+            <ThemeMenu buttonClassName={cn(iconLink, "inline-flex")} />
             <Link
               to={user ? "/account" : "/sign-in"}
               className={cn(iconLink, "inline-flex")}
@@ -118,7 +120,7 @@ export function SiteHeader() {
             >
               <ShoppingCart className="size-6" aria-hidden="true" />
               {cartItems > 0 && (
-                <span className="absolute top-1 right-1 min-w-5 rounded-full bg-primary px-1 text-center text-[11px] leading-5 font-bold text-white">
+                <span className="absolute top-1 right-1 min-w-5 rounded-full bg-brand px-1 text-center text-[11px] leading-5 font-bold text-white">
                   {cartItems > 99 ? "99+" : cartItems}
                 </span>
               )}
@@ -154,7 +156,7 @@ export function SiteHeader() {
         <nav
           id="mobile-menu"
           aria-label="Categories"
-          className="border-b border-line bg-white lg:hidden"
+          className="border-b border-line bg-card lg:hidden"
         >
           <Container className="py-2">
             <ul className="divide-y divide-line">

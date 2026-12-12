@@ -79,7 +79,7 @@ export default function AccountLayout({ loaderData }: Route.ComponentProps) {
                       cn(
                         "flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium whitespace-nowrap",
                         isActive
-                          ? "bg-primary text-white"
+                          ? "bg-brand text-white"
                           : "bg-surface text-ink hover:text-primary lg:bg-transparent",
                       )
                     }
@@ -93,7 +93,7 @@ export default function AccountLayout({ loaderData }: Route.ComponentProps) {
                 <li className="shrink-0 lg:mt-2 lg:border-t lg:border-line lg:pt-3">
                   <NavLink
                     to="/admin"
-                    className="flex items-center gap-2 rounded-lg bg-surface px-3 py-2 text-sm font-semibold whitespace-nowrap text-primary hover:bg-primary hover:text-white"
+                    className="flex items-center gap-2 rounded-lg bg-surface px-3 py-2 text-sm font-semibold whitespace-nowrap text-primary hover:bg-brand hover:text-white"
                   >
                     <LayoutDashboard className="size-4" aria-hidden="true" />
                     Admin dashboard

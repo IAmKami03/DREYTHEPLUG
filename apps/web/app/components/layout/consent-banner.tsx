@@ -49,7 +49,7 @@ export function ConsentBanner() {
     <section
       role="region"
       aria-label="Cookie choices"
-      className="fixed inset-x-0 bottom-0 z-50 border-t border-line bg-white p-4 shadow-lg sm:inset-x-auto sm:bottom-4 sm:left-4 sm:max-w-md sm:rounded-[var(--radius-card)] sm:border"
+      className="fixed inset-x-0 bottom-0 z-50 border-t border-line bg-card p-4 shadow-lg sm:inset-x-auto sm:bottom-4 sm:left-4 sm:max-w-md sm:rounded-[var(--radius-card)] sm:border"
     >
       <h2 className="font-semibold">Cookies</h2>
       <p className="mt-1 text-sm text-ink">

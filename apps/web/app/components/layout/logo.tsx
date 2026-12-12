@@ -9,7 +9,11 @@ import { cn } from "~/lib/cn";
  */
 export function Logo({ className = "h-9" }: { className?: string }) {
   return (
-    <Link to="/" className="inline-flex min-w-0 shrink items-center" aria-label="Dreytheplug home">
+    <Link
+      to="/" // The logo file has a white background, so in dark mode it sits on a white tile.
+      className="inline-flex min-w-0 shrink items-center dark:rounded-lg dark:bg-white dark:px-1.5 dark:py-1"
+      aria-label="Dreytheplug home"
+    >
       <picture className="contents">
         <source srcSet={logoWithText.src} type="image/webp" />
         <img

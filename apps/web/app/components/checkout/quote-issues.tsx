@@ -14,7 +14,7 @@ export function QuoteIssues({
   return (
     <div
       role="alert"
-      className="flex gap-3 rounded-xl border border-warning/40 bg-white px-4 py-3 text-sm text-ink"
+      className="flex gap-3 rounded-xl border border-warning/40 bg-card px-4 py-3 text-sm text-ink"
     >
       <TriangleAlert className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden="true" />
       <ul className="space-y-1">

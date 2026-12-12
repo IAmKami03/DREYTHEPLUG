@@ -82,7 +82,7 @@ export default function CartPage() {
       <div className="mt-6 grid gap-8 lg:grid-cols-[1fr_22rem]">
         <section aria-label="Items" className="space-y-4">
           {quote && <QuoteIssues issues={quote.issues} />}
-          <ul className="divide-y divide-line rounded-[var(--radius-card)] border border-line bg-white">
+          <ul className="divide-y divide-line rounded-[var(--radius-card)] border border-line bg-card">
             {lines.map((l) => {
               const q = quoteLine(l.variantId);
               const unit = q?.unitPrice ?? l.unitPrice;
@@ -144,7 +144,7 @@ export default function CartPage() {
 
         <aside
           aria-label="Order summary"
-          className="h-fit rounded-[var(--radius-card)] border border-line bg-white p-5 lg:sticky lg:top-40"
+          className="h-fit rounded-[var(--radius-card)] border border-line bg-card p-5 lg:sticky lg:top-40"
         >
           <h2 className="mb-4 text-base font-semibold">Summary</h2>
           {quote ? (

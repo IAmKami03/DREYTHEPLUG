@@ -1,16 +1,26 @@
 @import "tailwindcss";
 
+/* Dark mode follows a .dark class on <html>, set before first paint (see lib/theme.ts). */
+@custom-variant dark (&:where(.dark, .dark *));
+
 /*
  * Brand tokens — the only place colours and fonts are defined.
  * Components use the generated utilities (bg-primary, text-ink, font-display…),
  * never raw hex values. Keep in sync with packages/shared/src/brand.ts.
  */
 @theme {
-  /* Deep blue: buttons, links, prices, header. The only blue that takes white text. */
+  /*
+   * Deep blue: links, prices, icons. In dark mode it lightens to stay readable, so
+   * fills that carry white text use the fixed brand tokens below instead.
+   */
   --color-primary: #005abf;
-  --color-primary-hover: #004a9e;
   /* Bright blue: hover, icons, active filters. */
   --color-secondary: #117edd;
+  /* Fixed brand fills (the same in both themes): buttons, header bar, badges, gradient. */
+  --color-brand: #005abf;
+  --color-brand-hover: #004a9e;
+  --color-secondary-solid: #117edd;
+  --color-danger-solid: #b91c1c;
   /* Sky blue: badges and highlights. Never use as text on white. */
   --color-accent: #27a2f0;
 
@@ -19,6 +29,8 @@
   --color-line: #dbe3ee;
   --color-surface: #eef5fd;
   --color-background: #ffffff;
+  /* Cards, panels, inputs, menus. */
+  --color-card: #ffffff;
 
   --color-success: #166534;
   --color-danger: #b91c1c;
@@ -37,7 +49,7 @@
 
 @utility bg-brand-gradient {
   /* Brand gradient: deep blue bottom-left to sky blue top-right. Decorative use. */
-  background-image: linear-gradient(to top right, var(--color-primary), var(--color-accent));
+  background-image: linear-gradient(to top right, var(--color-brand), var(--color-accent));
 }
 
 @utility bg-brand-gradient-strong {
@@ -47,10 +59,10 @@
    */
   background-image:
     linear-gradient(
-      color-mix(in srgb, var(--color-primary) 60%, transparent),
-      color-mix(in srgb, var(--color-primary) 60%, transparent)
+      color-mix(in srgb, var(--color-brand) 60%, transparent),
+      color-mix(in srgb, var(--color-brand) 60%, transparent)
     ),
-    linear-gradient(to top right, var(--color-primary), var(--color-accent));
+    linear-gradient(to top right, var(--color-brand), var(--color-accent));
 }
 
 /* Confirm dialog entrance (see components/ui/confirm-dialog.tsx). */
@@ -65,6 +77,25 @@
   dialog[open] {
     animation: none !important;
   }
+}
+
+/*
+ * Dark theme: the same tokens re-pointed. Every text colour here passes WCAG AA
+ * (4.5:1) on background, card and surface; white text stays on the fixed brand fills.
+ */
+.dark {
+  --color-primary: #6cb2ff;
+  --color-secondary: #62b6ff;
+  --color-ink: #e8eef8;
+  --color-muted: #a6b4c9;
+  --color-line: #2b3b58;
+  --color-surface: #18263e;
+  --color-background: #0a1220;
+  --color-card: #111b2e;
+  --color-success: #4ade80;
+  --color-danger: #f98b8b;
+  --color-warning: #fbbf24;
+  color-scheme: dark;
 }
 
 @layer base {

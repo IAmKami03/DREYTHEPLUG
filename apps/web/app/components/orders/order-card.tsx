@@ -27,7 +27,7 @@ export function OrderCard({ order }: { order: Order }) {
   }
 
   return (
-    <article className="rounded-[var(--radius-card)] border border-line bg-white p-4 sm:p-5">
+    <article className="rounded-[var(--radius-card)] border border-line bg-card p-4 sm:p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h3 className="font-semibold">
@@ -66,7 +66,7 @@ export function OrderCard({ order }: { order: Order }) {
       <div className="mt-4 flex flex-wrap gap-2">
         <Link
           to={`/order/${order.reference}`}
-          className="inline-flex h-9 items-center gap-1 rounded-xl bg-primary px-3 text-sm font-semibold text-white hover:bg-primary-hover"
+          className="inline-flex h-9 items-center gap-1 rounded-xl bg-brand px-3 text-sm font-semibold text-white hover:bg-brand-hover"
         >
           View order <ChevronRight className="size-4" aria-hidden="true" />
           <span className="sr-only">{order.reference}</span>

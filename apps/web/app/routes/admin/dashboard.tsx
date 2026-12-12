@@ -35,7 +35,7 @@ function Stat({
   sub?: string;
 }) {
   return (
-    <div className="rounded-[var(--radius-card)] border border-line bg-white p-5">
+    <div className="rounded-[var(--radius-card)] border border-line bg-card p-5">
       <p className="text-sm text-muted">{label}</p>
       <p className="mt-1 text-2xl font-bold text-ink tabular-nums">{value}</p>
       {delta !== undefined ? (
@@ -82,7 +82,7 @@ function RevenueChart({ data }: { data: SalesOverview }) {
               <div
                 className={cn(
                   "w-full rounded-t transition-colors",
-                  p.revenue === 0 ? "bg-line" : "bg-secondary group-hover:bg-primary",
+                  p.revenue === 0 ? "bg-line" : "bg-secondary group-hover:bg-brand",
                 )}
                 style={{ height: `${Math.max(p.revenue === 0 ? 1 : 3, (p.revenue / max) * 100)}%` }}
               />
@@ -193,7 +193,7 @@ export default function AdminDashboard() {
                 <Link
                   to={to}
                   className={cn(
-                    "flex h-full items-center gap-3 rounded-[var(--radius-card)] border bg-white p-4 hover:border-secondary",
+                    "flex h-full items-center gap-3 rounded-[var(--radius-card)] border bg-card p-4 hover:border-secondary",
                     urgent ? "border-primary" : "border-line",
                   )}
                 >
@@ -218,7 +218,7 @@ export default function AdminDashboard() {
             Sales
           </h2>
           <div
-            className="flex gap-1 overflow-x-auto rounded-xl bg-white p-1"
+            className="flex gap-1 overflow-x-auto rounded-xl bg-card p-1"
             role="group"
             aria-label="Period"
           >
@@ -230,7 +230,7 @@ export default function AdminDashboard() {
                 onClick={() => setParams(r === "30d" ? {} : { range: r }, { replace: true })}
                 className={cn(
                   "rounded-lg px-3 py-1.5 text-sm font-medium whitespace-nowrap",
-                  range === r ? "bg-primary text-white" : "text-ink hover:bg-surface",
+                  range === r ? "bg-brand text-white" : "text-ink hover:bg-surface",
                 )}
               >
                 {SALES_RANGE_LABELS[r]}

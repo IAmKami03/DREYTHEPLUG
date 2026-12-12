@@ -52,7 +52,7 @@ export function WishlistButton({
       aria-label={`Save ${product.name} to wishlist`}
       onClick={() => toggle(product, saved)}
       className={cn(
-        "inline-flex size-10 items-center justify-center rounded-full bg-white/95 shadow-sm transition-colors hover:bg-surface",
+        "inline-flex size-10 items-center justify-center rounded-full bg-card/95 shadow-sm transition-colors hover:bg-surface",
         className,
       )}
     >

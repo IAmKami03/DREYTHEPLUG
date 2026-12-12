@@ -65,7 +65,7 @@ export default function ContactPage() {
             <a
               href={href}
               {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
-              className="flex h-full items-start gap-3 rounded-[var(--radius-card)] border border-line bg-white p-5 hover:border-secondary"
+              className="flex h-full items-start gap-3 rounded-[var(--radius-card)] border border-line bg-card p-5 hover:border-secondary"
             >
               <Icon className="mt-0.5 size-6 shrink-0 text-primary" aria-hidden="true" />
               <span className="min-w-0">

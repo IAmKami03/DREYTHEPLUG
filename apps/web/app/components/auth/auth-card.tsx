@@ -37,14 +37,14 @@ function BrandPanel() {
       {/* Soft light shapes for depth; purely decorative. */}
       <div
         aria-hidden="true"
-        className="absolute -top-24 -right-24 -z-10 size-72 rounded-full bg-white/10 blur-2xl"
+        className="absolute -top-24 -right-24 -z-10 size-72 rounded-full bg-card/10 blur-2xl"
       />
       <div
         aria-hidden="true"
         className="absolute -bottom-32 -left-20 -z-10 size-80 rounded-full bg-accent/30 blur-3xl"
       />
 
-      <p className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold tracking-wide uppercase">
+      <p className="inline-flex items-center gap-1.5 rounded-full bg-card/15 px-3 py-1 text-xs font-semibold tracking-wide uppercase">
         <BadgeCheck className="size-4" aria-hidden="true" />
         Dreytheplug account
       </p>
@@ -58,7 +58,7 @@ function BrandPanel() {
       <ul className="mt-8 grid gap-5">
         {perks.map(({ Icon, title, text }) => (
           <li key={title} className="flex items-start gap-4">
-            <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-white/15 ring-1 ring-white/25">
+            <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-card/15 ring-1 ring-white/25">
               <Icon className="size-5" aria-hidden="true" />
             </span>
             <span>
@@ -73,7 +73,7 @@ function BrandPanel() {
         {promises.map(({ Icon, label }) => (
           <li
             key={label}
-            className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5"
+            className="inline-flex items-center gap-1.5 rounded-full bg-card/10 px-3 py-1.5"
           >
             <Icon className="size-4" aria-hidden="true" />
             {label}
@@ -103,7 +103,7 @@ function AuthTabs({ active, redirectTo }: { active: AuthTab; redirectTo: string 
               className={cn(
                 "flex h-10 items-center justify-center rounded-lg text-sm font-semibold transition-colors",
                 t.id === active
-                  ? "bg-white text-primary shadow-sm"
+                  ? "bg-card text-primary shadow-sm"
                   : "text-muted hover:text-primary",
               )}
             >
@@ -129,7 +129,7 @@ interface AuthCardProps {
 
 export function AuthCard({ title, subtitle, children, footer, tab, icon: Icon }: AuthCardProps) {
   const card = (
-    <div className="rounded-[var(--radius-card)] border border-line bg-white p-6 shadow-xl shadow-primary/10 sm:p-8">
+    <div className="rounded-[var(--radius-card)] border border-line bg-card p-6 shadow-xl shadow-primary/10 sm:p-8">
       {tab && <AuthTabs active={tab.active} redirectTo={tab.redirectTo} />}
       {Icon && (
         <span className="mb-5 flex size-12 items-center justify-center rounded-2xl bg-brand-gradient-strong text-white shadow-sm">
@@ -149,14 +149,14 @@ export function AuthCard({ title, subtitle, children, footer, tab, icon: Icon }:
 
   if (!tab) {
     return (
-      <div className="bg-gradient-to-b from-surface to-white">
+      <div className="bg-gradient-to-b from-surface to-background">
         <Container className="max-w-md py-10 sm:py-16">{card}</Container>
       </div>
     );
   }
 
   return (
-    <div className="bg-gradient-to-b from-surface to-white">
+    <div className="bg-gradient-to-b from-surface to-background">
       <Container className="max-w-6xl py-6 sm:py-10 lg:py-14">
         <div className="grid items-stretch gap-6 lg:grid-cols-[1.05fr_1fr] lg:gap-10">
           {/* Form first in reading order and on phones; the panel moves left on wide screens. */}

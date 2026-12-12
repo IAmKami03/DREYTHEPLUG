@@ -58,12 +58,12 @@ const addressFields = (a: SavedAddress): AddressFields => ({
 function Section({ step, title, children }: { step: number; title: string; children: ReactNode }) {
   return (
     <section
-      className="rounded-[var(--radius-card)] border border-line bg-white p-5 sm:p-6"
+      className="rounded-[var(--radius-card)] border border-line bg-card p-5 sm:p-6"
       aria-labelledby={`step-${step}`}
     >
       <h2 id={`step-${step}`} className="mb-4 flex items-center gap-3 text-base font-semibold">
         <span
-          className="flex size-7 items-center justify-center rounded-full bg-primary text-sm text-white"
+          className="flex size-7 items-center justify-center rounded-full bg-brand text-sm text-white"
           aria-hidden="true"
         >
           {step}
@@ -433,7 +433,7 @@ export default function CheckoutPage() {
                         setPickedSavedId(e.target.value);
                         setAddress(picked ? addressFields(picked) : EMPTY_ADDRESS);
                       }}
-                      className="h-11 rounded-xl border border-line bg-white px-3 text-base text-ink"
+                      className="h-11 rounded-xl border border-line bg-card px-3 text-base text-ink"
                     >
                       {savedAddresses.map((a) => (
                         <option key={a.id} value={a.id}>
@@ -482,7 +482,7 @@ export default function CheckoutPage() {
                       onChange={(e) => editAddress({ state: e.target.value })}
                       aria-invalid={fieldError("address.state") ? true : undefined}
                       className={cn(
-                        "h-11 rounded-xl border bg-white px-3 text-base text-ink",
+                        "h-11 rounded-xl border bg-card px-3 text-base text-ink",
                         fieldError("address.state") ? "border-danger" : "border-line",
                       )}
                     >
@@ -576,7 +576,7 @@ export default function CheckoutPage() {
 
         <aside
           aria-label="Order summary"
-          className="h-fit space-y-5 rounded-[var(--radius-card)] border border-line bg-white p-5 lg:sticky lg:top-40"
+          className="h-fit space-y-5 rounded-[var(--radius-card)] border border-line bg-card p-5 lg:sticky lg:top-40"
         >
           <h2 className="text-base font-semibold">Order summary</h2>
           <ul className="space-y-3">
@@ -592,7 +592,7 @@ export default function CheckoutPage() {
                       widths={[112]}
                       className="size-14 rounded-lg border border-line"
                     />
-                    <span className="absolute -top-2 -right-2 flex size-5 items-center justify-center rounded-full bg-primary text-[11px] font-bold text-white">
+                    <span className="absolute -top-2 -right-2 flex size-5 items-center justify-center rounded-full bg-brand text-[11px] font-bold text-white">
                       {q?.quantity ?? l.quantity}
                     </span>
                   </span>

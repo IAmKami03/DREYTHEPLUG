@@ -34,7 +34,7 @@ export function Panel({
   return (
     <section
       className={cn(
-        "rounded-[var(--radius-card)] border border-line bg-white p-4 sm:p-6",
+        "rounded-[var(--radius-card)] border border-line bg-card p-4 sm:p-6",
         className,
       )}
     >
@@ -65,7 +65,7 @@ export function StatusPill({ status }: { status: ProductStatus }) {
 
 /** Text input/select/textarea styling shared by admin forms. */
 export const inputClass =
-  "h-10 w-full rounded-lg border border-line bg-white px-3 text-sm text-ink outline-none focus:border-secondary focus:ring-2 focus:ring-secondary/30 aria-[invalid=true]:border-danger";
+  "h-10 w-full rounded-lg border border-line bg-card px-3 text-sm text-ink outline-none focus:border-secondary focus:ring-2 focus:ring-secondary/30 aria-[invalid=true]:border-danger";
 
 export function FieldError({ message }: { message?: string }) {
   if (!message) return null;

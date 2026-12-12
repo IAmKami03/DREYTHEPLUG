@@ -103,7 +103,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
       <section className="relative overflow-hidden bg-brand-gradient text-white">
         {/* Darkening layer keeps white text at WCAG AA contrast over the lighter end of the gradient. */}
         <div
-          className="absolute inset-0 bg-primary/60 md:bg-transparent md:bg-linear-to-r md:from-primary/90 md:via-primary/70 md:to-transparent"
+          className="absolute inset-0 bg-brand/60 md:bg-transparent md:bg-linear-to-r md:from-brand/90 md:via-brand/70 md:to-transparent"
           aria-hidden="true"
         />
         <Container className="relative py-16 sm:py-24">
@@ -167,7 +167,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
               <li key={c.id}>
                 <Link
                   to={`/category/${c.slug}`}
-                  className="group flex h-full flex-col items-center gap-3 rounded-[var(--radius-card)] border border-transparent bg-white p-5 text-center transition-colors hover:border-secondary"
+                  className="group flex h-full flex-col items-center gap-3 rounded-[var(--radius-card)] border border-transparent bg-card p-5 text-center transition-colors hover:border-secondary"
                 >
                   <CategoryIcon
                     slug={c.slug}
@@ -203,7 +203,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
               <li key={b.id}>
                 <Link
                   to={`/brand/${b.slug}`}
-                  className="flex h-24 items-center justify-center rounded-[var(--radius-card)] border border-line bg-white px-2 transition-colors hover:border-secondary"
+                  className="flex h-24 items-center justify-center rounded-[var(--radius-card)] border border-line bg-card px-2 transition-colors hover:border-secondary"
                 >
                   <BrandMark slug={b.slug} name={b.name} />
                 </Link>

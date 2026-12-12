@@ -99,7 +99,7 @@ export default function ProductEdit() {
                 href={`/product/${product.data.slug}`}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex h-11 items-center gap-2 rounded-xl px-4 text-sm font-semibold text-primary hover:bg-white"
+                className="inline-flex h-11 items-center gap-2 rounded-xl px-4 text-sm font-semibold text-primary hover:bg-card"
               >
                 View in store <ExternalLink className="size-4" aria-hidden="true" />
               </a>
@@ -146,6 +146,15 @@ export default function ProductEdit() {
                   ))}
                 </select>
                 <FieldError message={err("brand")} />
+                {brands.data?.length === 0 && (
+                  <p className="mt-1.5 text-sm text-muted">
+                    No brands yet.{" "}
+                    <Link to="/admin/brands" className="font-semibold text-primary hover:underline">
+                      Add a brand
+                    </Link>{" "}
+                    first, then come back.
+                  </p>
+                )}
               </div>
               <div>
                 <Label htmlFor="category">Category</Label>
@@ -163,6 +172,18 @@ export default function ProductEdit() {
                   ))}
                 </select>
                 <FieldError message={err("category")} />
+                {categories.data?.length === 0 && (
+                  <p className="mt-1.5 text-sm text-muted">
+                    No categories yet.{" "}
+                    <Link
+                      to="/admin/categories"
+                      className="font-semibold text-primary hover:underline"
+                    >
+                      Add a category
+                    </Link>{" "}
+                    first, then come back.
+                  </p>
+                )}
               </div>
               <div>
                 <Label htmlFor="condition">Condition</Label>

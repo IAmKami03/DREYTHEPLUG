@@ -8,6 +8,7 @@ import { companyLinks, helpLinks, mainCategories } from "~/lib/nav";
 import { site, whatsappLink } from "~/lib/site";
 import { Container } from "../ui/container";
 import { Logo } from "./logo";
+import { ThemeOptions } from "./theme-switch";
 
 const socials: { label: string; href: string | undefined; Icon: IconType }[] = [
   { label: "WhatsApp", href: whatsappLink(site.whatsappNumber), Icon: SiWhatsapp },
@@ -80,13 +81,14 @@ export function SiteFooter() {
                     target="_blank"
                     rel="noopener noreferrer"
                     aria-label={label}
-                    className="inline-flex size-10 items-center justify-center rounded-full bg-white text-primary transition-colors hover:text-secondary"
+                    className="inline-flex size-10 items-center justify-center rounded-full bg-white text-brand transition-colors hover:text-secondary-solid"
                   >
                     <Icon className="size-5" aria-hidden="true" />
                   </a>
                 </li>
               ))}
           </ul>
+          <ThemeOptions className="mt-6" />
         </div>
         <LinkColumn title="Shop" links={mainCategories} />
         <LinkColumn title="Help" links={helpLinks} />

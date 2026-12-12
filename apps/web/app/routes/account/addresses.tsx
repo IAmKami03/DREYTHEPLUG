@@ -46,7 +46,7 @@ function AddressForm({
     <form
       onSubmit={onSubmit}
       noValidate
-      className="grid gap-4 rounded-[var(--radius-card)] border border-line bg-white p-5 sm:grid-cols-2"
+      className="grid gap-4 rounded-[var(--radius-card)] border border-line bg-card p-5 sm:grid-cols-2"
     >
       <h2 className="text-lg font-semibold sm:col-span-2">
         {address ? "Edit address" : "Add an address"}
@@ -113,7 +113,7 @@ function AddressForm({
           aria-invalid={errors.state ? true : undefined}
           aria-describedby={errors.state ? "address-state-error" : undefined}
           className={cn(
-            "h-11 rounded-xl border bg-white px-3 text-base text-ink",
+            "h-11 rounded-xl border bg-card px-3 text-base text-ink",
             errors.state ? "border-danger" : "border-line",
           )}
         >
@@ -209,7 +209,7 @@ export default function AccountAddresses() {
                 <li
                   key={a.id}
                   className={cn(
-                    "flex flex-col rounded-[var(--radius-card)] border bg-white p-5 text-sm",
+                    "flex flex-col rounded-[var(--radius-card)] border bg-card p-5 text-sm",
                     a.isDefault ? "border-primary" : "border-line",
                   )}
                 >

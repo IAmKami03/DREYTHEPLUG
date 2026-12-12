@@ -49,7 +49,7 @@ export function Field({
           aria-invalid={error ? true : undefined}
           aria-describedby={[hintId, descriptionId, errorId].filter(Boolean).join(" ") || undefined}
           className={cn(
-            "h-11 w-full rounded-xl border bg-white px-3.5 text-base text-ink transition-colors outline-none",
+            "h-11 w-full rounded-xl border bg-card px-3.5 text-base text-ink transition-colors outline-none",
             "placeholder:text-muted/70 focus:border-secondary focus:ring-2 focus:ring-secondary/30",
             Icon && "pl-11",
             trailing != null && "pr-12",

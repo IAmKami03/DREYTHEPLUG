@@ -21,7 +21,7 @@ function CopyButton({ value, label }: { value: string; label: string }) {
           setTimeout(() => setCopied(false), 2000);
         });
       }}
-      className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-primary hover:bg-white"
+      className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-primary hover:bg-card"
       aria-label={`Copy ${label}`}
     >
       {copied ? (
@@ -119,7 +119,7 @@ export function BankTransferPanel({ order, bankAccounts, onUpload }: Props) {
   return (
     <section
       aria-labelledby="pay-title"
-      className="rounded-[var(--radius-card)] border-2 border-primary bg-white p-5 sm:p-6"
+      className="rounded-[var(--radius-card)] border-2 border-primary bg-card p-5 sm:p-6"
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>

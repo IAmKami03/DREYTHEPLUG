@@ -18,7 +18,7 @@ export function SortSelect({ hasQuery }: { hasQuery: boolean }) {
         onChange={(e) =>
           navigate(setParam(params, "sort", e.target.value), { preventScrollReset: true })
         }
-        className="h-10 rounded-lg border border-line bg-white px-3 text-sm font-medium text-ink"
+        className="h-10 rounded-lg border border-line bg-card px-3 text-sm font-medium text-ink"
         aria-label="Sort products"
       >
         {options.map((s) => (
@@ -69,7 +69,7 @@ export function Pagination({ page, totalPages }: { page: number; totalPages: num
             aria-current={p === page ? "page" : undefined}
             className={cn(
               "inline-flex size-10 items-center justify-center rounded-lg text-sm font-medium",
-              p === page ? "bg-primary text-white" : "hover:bg-surface hover:text-primary",
+              p === page ? "bg-brand text-white" : "hover:bg-surface hover:text-primary",
             )}
           >
             {p}

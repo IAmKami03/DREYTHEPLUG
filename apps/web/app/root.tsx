@@ -14,6 +14,7 @@ import { ButtonLink } from "./components/ui/button";
 import { ConfirmProvider } from "./components/ui/confirm-dialog";
 import { Container } from "./components/ui/container";
 import { Toaster } from "./components/ui/toaster";
+import { themeInitScript } from "./lib/theme";
 // Inlined into every page instead of a separate file: on slow mobile networks the
 // extra request for a render-blocking stylesheet cost more than the ~8 KB it adds.
 import appCss from "./app.css?inline";
@@ -43,11 +44,14 @@ export const links: Route.LinksFunction = () => [
 
 export function Layout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en-NG">
+    // The theme script below sets class="dark" before React hydrates.
+    <html lang="en-NG" suppressHydrationWarning>
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <meta name="theme-color" content={BRAND_COLORS.primary} />
+        <meta name="color-scheme" content="light dark" />
+        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
         <style dangerouslySetInnerHTML={{ __html: fontFaces + appCss }} />
         <Meta />
         <Links />

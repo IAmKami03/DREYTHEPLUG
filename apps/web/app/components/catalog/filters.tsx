@@ -49,8 +49,8 @@ function FacetGroup({
                   className={cn(
                     "flex size-5 shrink-0 items-center justify-center rounded-md border transition-colors",
                     checked
-                      ? "border-secondary bg-secondary text-white"
-                      : "border-line bg-white group-hover:border-secondary",
+                      ? "border-secondary bg-secondary-solid text-white"
+                      : "border-line bg-card group-hover:border-secondary",
                   )}
                   aria-hidden="true"
                 >
@@ -141,7 +141,7 @@ export function Filters({ facets, hide = [] }: { facets: ProductFacets; hide?: s
           <span
             className={cn(
               "flex size-5 items-center justify-center rounded-md border",
-              inStock ? "border-secondary bg-secondary text-white" : "border-line bg-white",
+              inStock ? "border-secondary bg-secondary-solid text-white" : "border-line bg-card",
             )}
             aria-hidden="true"
           >

@@ -24,7 +24,7 @@ export function Toaster() {
         unstyled: true,
         classNames: {
           toast:
-            "group flex w-full items-start gap-3 rounded-xl border border-line bg-white p-4 pr-10 text-sm text-ink shadow-lg",
+            "group flex w-full items-start gap-3 rounded-xl border border-line bg-card p-4 pr-10 text-sm text-ink shadow-lg",
           title: "font-semibold",
           description: "mt-0.5 text-muted",
           icon: "mt-0.5 shrink-0",
@@ -35,7 +35,7 @@ export function Toaster() {
           closeButton:
             "absolute top-3 right-3 inline-flex size-6 items-center justify-center rounded-md text-muted hover:bg-surface hover:text-ink",
           actionButton:
-            "ml-auto shrink-0 rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-white hover:bg-primary-hover",
+            "ml-auto shrink-0 rounded-lg bg-brand px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand-hover",
         },
       }}
     />

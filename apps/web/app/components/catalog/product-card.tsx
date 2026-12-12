@@ -18,7 +18,7 @@ export function ProductCard({
   const Heading = headingLevel === 2 ? "h2" : "h3";
   const onSale = product.compareAtPrice !== undefined;
   return (
-    <article className="group relative flex h-full flex-col overflow-hidden rounded-[var(--radius-card)] border border-line bg-white transition-shadow hover:shadow-md">
+    <article className="group relative flex h-full flex-col overflow-hidden rounded-[var(--radius-card)] border border-line bg-card transition-shadow hover:shadow-md">
       <div className="relative">
         <ProductImage
           image={product.image}

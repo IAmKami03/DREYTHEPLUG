@@ -103,8 +103,8 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
           if (e.target === e.currentTarget) settle(false);
         }}
         className={cn(
-          "m-auto w-[calc(100%-2rem)] max-w-md rounded-[var(--radius-card)] bg-white p-0 text-ink shadow-2xl",
-          "backdrop:bg-ink/50 backdrop:backdrop-blur-[2px]",
+          "m-auto w-[calc(100%-2rem)] max-w-md rounded-[var(--radius-card)] bg-card p-0 text-ink shadow-2xl",
+          "backdrop:bg-black/60 backdrop:backdrop-blur-[2px]",
           "open:animate-[confirm-in_150ms_ease-out]",
         )}
       >

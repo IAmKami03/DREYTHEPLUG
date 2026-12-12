@@ -15,7 +15,7 @@ export function ConditionBadge({
       className={cn(
         "inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold",
         condition === "new"
-          ? "bg-primary text-white"
+          ? "bg-brand text-white"
           : "bg-surface text-primary ring-1 ring-accent/50",
         className,
       )}

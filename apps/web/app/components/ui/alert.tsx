@@ -10,8 +10,8 @@ export function Alert({ tone, children }: { tone: "error" | "success"; children:
       className={cn(
         "flex items-start gap-2 rounded-xl border px-4 py-3 text-sm",
         tone === "error"
-          ? "border-danger/30 bg-white text-danger"
-          : "border-success/30 bg-white text-success",
+          ? "border-danger/30 bg-card text-danger"
+          : "border-success/30 bg-card text-success",
       )}
     >
       <Icon className="mt-0.5 size-4 shrink-0" aria-hidden="true" />

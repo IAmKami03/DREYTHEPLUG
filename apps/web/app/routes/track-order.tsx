@@ -62,7 +62,7 @@ function Result({ order }: { order: TrackedOrder }) {
 
       <section
         aria-labelledby="tracked-items"
-        className="rounded-[var(--radius-card)] border border-line bg-white p-5"
+        className="rounded-[var(--radius-card)] border border-line bg-card p-5"
       >
         <h3 id="tracked-items" className="mb-3 text-base font-semibold">
           Items
@@ -141,7 +141,7 @@ export default function TrackOrder() {
       <form
         onSubmit={onSubmit}
         noValidate
-        className="mt-6 grid gap-4 rounded-[var(--radius-card)] border border-line bg-white p-5 sm:grid-cols-[1fr_1fr_auto] sm:items-start"
+        className="mt-6 grid gap-4 rounded-[var(--radius-card)] border border-line bg-card p-5 sm:grid-cols-[1fr_1fr_auto] sm:items-start"
       >
         <Field
           label="Order reference"

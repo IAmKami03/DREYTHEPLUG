@@ -39,7 +39,7 @@ function ProfileForm() {
     <form
       onSubmit={onSubmit}
       noValidate
-      className="grid gap-4 rounded-[var(--radius-card)] border border-line bg-white p-5"
+      className="grid gap-4 rounded-[var(--radius-card)] border border-line bg-card p-5"
     >
       <h2 className="text-lg font-semibold">Your details</h2>
       {message && <Alert tone={message.tone}>{message.text}</Alert>}
@@ -106,7 +106,7 @@ function PasswordForm() {
     <form
       onSubmit={onSubmit}
       noValidate
-      className="grid gap-4 rounded-[var(--radius-card)] border border-line bg-white p-5"
+      className="grid gap-4 rounded-[var(--radius-card)] border border-line bg-card p-5"
     >
       <h2 className="text-lg font-semibold">Change password</h2>
       {message && <Alert tone={message.tone}>{message.text}</Alert>}

@@ -5,7 +5,7 @@ export function SpecsTable({ specs }: { specs: { key: string; value: string }[] 
       <caption className="sr-only">Specifications</caption>
       <tbody>
         {specs.map((s, i) => (
-          <tr key={s.key} className={i % 2 === 0 ? "bg-surface" : "bg-white"}>
+          <tr key={s.key} className={i % 2 === 0 ? "bg-surface" : "bg-card"}>
             <th scope="row" className="w-2/5 px-4 py-3 text-left align-top font-medium text-muted">
               {s.key}
             </th>

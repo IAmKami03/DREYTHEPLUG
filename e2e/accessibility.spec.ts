@@ -89,3 +89,37 @@ test("account and admin pages meet WCAG AA", async ({ page }) => {
     );
   }
 });
+
+test("dark mode follows the device and meets WCAG AA", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "dark" });
+  const h1 = (name: string | RegExp) => () =>
+    expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+
+  await scan(page, "/", () =>
+    expect(
+      page.getByRole("heading", { name: "Get plugged in to the latest gadgets" }),
+    ).toBeVisible(),
+  );
+  // No saved choice, so "System" applies the device's dark setting.
+  await expect(page.locator("html")).toHaveClass(/\bdark\b/);
+  await scan(page, "/category/phones", h1("Phones"));
+  await scan(page, "/product/samsung-galaxy-a55-5g", h1("Samsung Galaxy A55 5G"));
+  await scan(page, "/sign-in", () =>
+    expect(page.getByLabel("Password", { exact: true })).toBeVisible(),
+  );
+  await page.goto("/product/samsung-galaxy-a55-5g");
+  await page.getByRole("button", { name: "Add to cart" }).click();
+  await scan(page, "/checkout", h1("Checkout"));
+  await page.getByRole("button", { name: /Place order/ }).click();
+  await expect(page.getByText("Please check the highlighted fields.")).toBeVisible();
+  await expectNoViolations(page, "/checkout with errors (dark)");
+
+  // Choosing Light overrides the device and survives a reload.
+  await page.getByRole("button", { name: "Theme: System" }).click();
+  const header = page.getByRole("banner");
+  await header.getByText("Light", { exact: true }).click();
+  await expect(header.getByRole("radio", { name: "Light" })).toBeChecked();
+  await expect(page.locator("html")).not.toHaveClass(/\bdark\b/);
+  await page.reload();
+  await expect(page.locator("html")).not.toHaveClass(/\bdark\b/);
+});

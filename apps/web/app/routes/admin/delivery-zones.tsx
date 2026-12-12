@@ -155,7 +155,7 @@ export default function DeliveryZonesPage() {
         role="region"
         aria-label="Delivery zones (scrolls sideways)"
         tabIndex={0}
-        className="overflow-x-auto rounded-[var(--radius-card)] border border-line bg-white focus-visible:ring-2 focus-visible:ring-secondary focus-visible:outline-none"
+        className="overflow-x-auto rounded-[var(--radius-card)] border border-line bg-card focus-visible:ring-2 focus-visible:ring-secondary focus-visible:outline-none"
       >
         <table className="w-full min-w-[560px] text-sm">
           <thead className="border-b border-line bg-surface text-left text-xs tracking-wide text-muted uppercase">
