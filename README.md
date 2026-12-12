@@ -278,11 +278,10 @@ three: it's the closest to Nigeria that all three offer, and keeps them next to 
 
 1. Push the repo to GitHub.
 2. In Render: **New → Blueprint**, pick the repo. Render reads `render.yaml` and creates the API
-   (`dreytheplug-api`) and the order-expiry cron job.
+   (`dreytheplug-api`).
 3. Fill in the values it asks for: `MONGO_URI`, `CLIENT_URL` (your storefront URL, e.g.
    `https://dreytheplug.com`; you can use the `*.vercel.app` URL first and change it later), the
-   Cloudinary and Brevo keys, `EMAIL_FROM_ADDRESS`, and `API_BASE_URL` for the cron job (the API's
-   own URL, e.g. `https://dreytheplug-api.onrender.com`). Leave `PAYSTACK_SECRET_KEY` empty for now.
+   Cloudinary and Brevo keys and `EMAIL_FROM_ADDRESS`. Leave `PAYSTACK_SECRET_KEY` empty for now.
    The JWT secrets, `JOBS_SECRET` and `PROXY_SECRET` are generated for you.
 4. When the deploy finishes, open `https://<api>.onrender.com/health`: it should say
    `{"status":"ok","db":true}`.
@@ -338,11 +337,13 @@ plan stays awake and is worth it.
 ### 7. Scheduled order expiry
 
 Unpaid orders past their window are cancelled by calling `POST /api/v1/jobs/expire-orders` with
-the `x-jobs-secret` header every 15 minutes. Use either (or both; it's safe):
+the `x-jobs-secret` header every 15 minutes. The **GitHub Actions** workflow
+(`.github/workflows/expire-orders.yml`) does this: add the repository secrets `API_BASE_URL` (the
+API's URL, e.g. `https://dreytheplug-api.onrender.com`) and `JOBS_SECRET` (copied from the API's
+**Environment** tab on Render). Until both are set, the workflow skips without failing.
 
-- the **Render cron job** from `render.yaml` (Render charges a $1/month minimum per cron job), or
-- the free **GitHub Actions** workflow (`.github/workflows/expire-orders.yml`): add the repository
-  secrets `API_BASE_URL` and `JOBS_SECRET` (same as on Render).
+GitHub may delay scheduled runs at busy times, and pauses them in a public repository after 60
+days without commits (re-enable it on the **Actions** tab).
 
 Orders are also expired whenever they're read, so a missed run is harmless.
 
@@ -361,7 +362,7 @@ at `/admin/delivery-zones`.
 - [ ] Brevo sender domain verified; a test order's emails arrive and aren't in spam
 - [ ] Cloudinary keys set; a transfer proof uploads and staff can view it
 - [ ] `PROXY_SECRET` identical on Render and Vercel; `CLIENT_URL` and `VITE_SITE_URL` use the real domain
-- [ ] Expiry job running (Render cron or the GitHub Actions secrets)
+- [ ] Expiry job running (`API_BASE_URL` and `JOBS_SECRET` set as GitHub Actions secrets)
 - [ ] Paystack: live key, live webhook URL, Settings shows **Live** (if offering card payments)
 - [ ] Atlas: automated backups on (paid tiers) or a regular `mongodump`
 - [ ] Render plan that doesn't sleep, for a live shop

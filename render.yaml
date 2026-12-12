@@ -1,4 +1,4 @@
-# Render Blueprint: the API and the order-expiry cron job.
+# Render Blueprint: the API. (Unpaid orders are expired by .github/workflows/expire-orders.yml.)
 # Render → New → Blueprint → pick this repo. You'll be asked for every `sync: false` value.
 # See README → "Deploying" for the full walkthrough.
 services:
@@ -52,22 +52,3 @@ services:
         value: "false"
       - key: PAYSTACK_SECRET_KEY
         sync: false
-
-  # Cancels unpaid orders whose payment window has passed (every 15 minutes).
-  # Render charges a $1/month minimum per cron job; the free GitHub Actions workflow in
-  # .github/workflows/expire-orders.yml does the same job. Running both is harmless.
-  - type: cron
-    name: dreytheplug-expire-orders
-    runtime: node
-    region: frankfurt
-    schedule: "*/15 * * * *"
-    buildCommand: "true"
-    startCommand: node scripts/expire-orders.mjs
-    envVars:
-      - key: API_BASE_URL # e.g. https://dreytheplug-api.onrender.com
-        sync: false
-      - key: JOBS_SECRET
-        fromService:
-          name: dreytheplug-api
-          type: web
-          envVarKey: JOBS_SECRET

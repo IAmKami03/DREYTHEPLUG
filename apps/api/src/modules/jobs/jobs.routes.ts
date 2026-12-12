@@ -18,7 +18,7 @@ const requireJobsSecret: RequestHandler = (req, _res, next) => {
 export function jobsRouter(): Router {
   const router = Router();
 
-  /** Called every 15 minutes by the scheduler (GitHub Actions, or a Render cron job). */
+  /** Called every 15 minutes by the scheduler (.github/workflows/expire-orders.yml). */
   router.post("/jobs/expire-orders", requireJobsSecret, async (_req, res) => {
     const expired = await expireOverdueOrders({}, 500);
     res.json({ expired });
