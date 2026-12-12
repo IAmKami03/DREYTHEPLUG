@@ -37,6 +37,12 @@ async function uploadToCloudinary(file: File, sig: Signature): Promise<ProductIm
     height?: number;
     error?: { message: string };
   };
+  if (res.status === 401 || res.status === 403) {
+    // Cloudinary rejected the store's API key (wrong secret, or a key without upload rights).
+    throw new Error(
+      "Cloudinary refused the upload: the store's Cloudinary API key isn't allowed to upload images. Use a key with upload permission in the CLOUDINARY_API_KEY and CLOUDINARY_API_SECRET settings on the server.",
+    );
+  }
   if (!res.ok || !json.secure_url) throw new Error(json.error?.message ?? "Upload failed");
   return {
     url: json.secure_url,
