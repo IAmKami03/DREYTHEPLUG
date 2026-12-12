@@ -108,7 +108,7 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
           Back to the shop
         </ButtonLink>
         {stack && (
-          <pre className="mt-8 overflow-x-auto rounded-xl bg-surface p-4 text-left text-xs">
+          <pre className="relative mt-8 overflow-x-auto rounded-xl bg-surface p-4 text-left text-xs">
             <code>{stack}</code>
           </pre>
         )}

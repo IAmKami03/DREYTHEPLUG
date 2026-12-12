@@ -68,7 +68,10 @@ export default function AccountLayout({ loaderData }: Route.ComponentProps) {
         <aside className="min-w-0">
           <p className="hidden text-sm text-muted lg:block">Signed in as</p>
           <p className="hidden truncate font-semibold lg:block">{user.name}</p>
-          <nav aria-label="Account" className="-mx-4 overflow-x-auto px-4 lg:mx-0 lg:mt-4 lg:px-0">
+          <nav
+            aria-label="Account"
+            className="relative -mx-4 overflow-x-auto px-4 lg:mx-0 lg:mt-4 lg:px-0"
+          >
             <ul className="flex gap-2 lg:flex-col lg:gap-1">
               {nav.map(({ to, label, Icon, end }) => (
                 <li key={to} className="shrink-0">

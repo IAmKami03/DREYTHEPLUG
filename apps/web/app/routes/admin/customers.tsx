@@ -172,7 +172,7 @@ export default function AdminCustomers() {
           aria-label="Customers (scrolls sideways)"
           tabIndex={0}
           className={cn(
-            "mt-4 overflow-x-auto focus-visible:ring-2 focus-visible:ring-secondary focus-visible:outline-none",
+            "relative mt-4 overflow-x-auto focus-visible:ring-2 focus-visible:ring-secondary focus-visible:outline-none",
             isFetching && "opacity-70",
           )}
         >

@@ -218,7 +218,7 @@ export default function AdminDashboard() {
             Sales
           </h2>
           <div
-            className="flex gap-1 overflow-x-auto rounded-xl bg-card p-1"
+            className="relative flex gap-1 overflow-x-auto rounded-xl bg-card p-1"
             role="group"
             aria-label="Period"
           >

@@ -27,7 +27,7 @@ export function Gallery({
         className="rounded-[var(--radius-card)] border border-line"
       />
       {images.length > 1 && (
-        <ul className="flex gap-2 overflow-x-auto pb-1" aria-label="Product images">
+        <ul className="relative flex gap-2 overflow-x-auto pb-1" aria-label="Product images">
           {images.map((img, i) => (
             <li key={img.url} className="shrink-0">
               <button
