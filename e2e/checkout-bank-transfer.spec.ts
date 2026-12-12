@@ -76,8 +76,12 @@ test("browse → cart → bank-transfer checkout → admin confirms → paid →
   await admin.getByRole("link", { name: reference }).click();
   await expect(admin.getByRole("heading", { name: "Confirm bank transfer" })).toBeVisible();
   await shot(admin, "4-admin-order");
-  admin.once("dialog", (d) => void d.accept());
   await admin.getByRole("button", { name: "Confirm payment received" }).click();
+  // Branded confirm dialog (not a browser dialog).
+  const confirmDialog = admin.getByRole("dialog", { name: /received\?$/ });
+  await expect(confirmDialog).toBeVisible();
+  await confirmDialog.getByRole("button", { name: "Yes, payment received" }).click();
+  await expect(admin.getByText("Payment confirmed")).toBeVisible();
   await expect(admin.getByText(/Receipt RCP-\d{4}-\d{6}/)).toBeVisible();
 
   // 6b. Ship it with tracking (the customer is emailed).

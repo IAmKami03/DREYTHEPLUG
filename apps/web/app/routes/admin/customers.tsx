@@ -6,6 +6,8 @@ import { PageHeader, Panel, inputClass } from "~/components/admin/ui";
 import { Alert } from "~/components/ui/alert";
 import { useAdminCustomers, useSetRole, type AdminCustomersQuery } from "~/lib/admin-api";
 import { cn } from "~/lib/cn";
+import { useConfirm } from "~/components/ui/confirm-dialog";
+import { toast } from "~/lib/toast";
 import { formatPrice } from "~/lib/money";
 import type { AdminContext } from "./layout";
 
@@ -16,6 +18,7 @@ const ROLE_LABELS: Record<Role, string> = { customer: "Customer", staff: "Staff"
 
 function RoleCell({ customer, canEdit }: { customer: AdminCustomer; canEdit: boolean }) {
   const setRole = useSetRole();
+  const ask = useConfirm();
   if (!customer.userId) return <span className="text-muted">Guest</span>;
   if (!canEdit) return <span>{ROLE_LABELS[customer.role ?? "customer"]}</span>;
   return (
@@ -27,13 +30,39 @@ function RoleCell({ customer, canEdit }: { customer: AdminCustomer; canEdit: boo
         id={`role-${customer.userId}`}
         value={customer.role ?? "customer"}
         disabled={setRole.isPending}
-        onChange={(e) => {
+        onChange={async (e) => {
           const role = e.target.value as Role;
-          const msg =
+          const ok = await ask(
             role === "customer"
-              ? `Remove ${customer.name}'s dashboard access?`
-              : `Give ${customer.name} ${role} access to the dashboard?${role === "admin" ? " Admins can change settings, bank details and refunds." : ""}`;
-          if (window.confirm(msg)) setRole.mutate({ userId: customer.userId!, role });
+              ? {
+                  title: `Remove ${customer.name}'s dashboard access?`,
+                  message: "They keep their customer account and order history.",
+                  confirmLabel: "Remove access",
+                  tone: "danger",
+                }
+              : {
+                  title: `Make ${customer.name} ${role === "admin" ? "an admin" : "staff"}?`,
+                  message:
+                    role === "admin"
+                      ? "Admins can do everything staff can, and also change settings, bank details and refunds."
+                      : "Staff can confirm payments and manage orders, but can't change settings or record refunds.",
+                  confirmLabel: role === "admin" ? "Make admin" : "Make staff",
+                },
+          );
+          if (ok) {
+            setRole.mutate(
+              { userId: customer.userId!, role },
+              {
+                onSuccess: () =>
+                  toast.success(
+                    role === "customer"
+                      ? `${customer.name} no longer has dashboard access`
+                      : `${customer.name} is now ${role === "admin" ? "an admin" : "staff"}`,
+                    { description: "They'll see the change next time they sign in." },
+                  ),
+              },
+            );
+          }
         }}
         className={cn(inputClass, "h-9 w-auto")}
       >

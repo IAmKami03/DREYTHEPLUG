@@ -14,6 +14,8 @@ import { Alert } from "~/components/ui/alert";
 import { Button } from "~/components/ui/button";
 import { useSaveStoreSettings, useStoreSettings } from "~/lib/admin-api";
 import { cn } from "~/lib/cn";
+import { useConfirm } from "~/components/ui/confirm-dialog";
+import { toast } from "~/lib/toast";
 import { apiErrorToForm, type FieldErrors } from "~/lib/form";
 import { site } from "~/lib/site";
 import type { AdminContext } from "./layout";
@@ -65,6 +67,7 @@ function Text({
 
 function SettingsForm({ initial }: { initial: StoreSettings }) {
   const save = useSaveStoreSettings();
+  const ask = useConfirm();
   const [business, setBusiness] = useState(initial.business);
   const [banks, setBanks] = useState<Bank[]>(initial.bankAccounts);
   const [methods, setMethods] = useState<PaymentMethod[]>(initial.paymentMethods);
@@ -105,9 +108,13 @@ function SettingsForm({ initial }: { initial: StoreSettings }) {
     }
     if (
       bankChanged &&
-      !window.confirm(
-        "Customers will be told to pay into the new bank details. Every admin will get a security email about this change. Continue?",
-      )
+      !(await ask({
+        title: "Change the bank details?",
+        message:
+          "Customers will be told to pay into the new bank details. Every admin will get a security email about this change.",
+        confirmLabel: "Save new bank details",
+        tone: "danger",
+      }))
     ) {
       return;
     }
@@ -115,6 +122,7 @@ function SettingsForm({ initial }: { initial: StoreSettings }) {
     try {
       await save.mutateAsync(parsed.data);
       setMessage({ tone: "success", text: "Settings saved." });
+      toast.success("Settings saved");
     } catch (err) {
       const { fields, message: msg } = apiErrorToForm(err);
       setErrors(fields);

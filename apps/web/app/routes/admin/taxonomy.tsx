@@ -14,6 +14,8 @@ import {
 } from "~/lib/admin-api";
 import { ApiError } from "~/lib/api";
 import { cn } from "~/lib/cn";
+import { useConfirm } from "~/components/ui/confirm-dialog";
+import { toast, toastError } from "~/lib/toast";
 import { parseForm, type FieldErrors } from "~/lib/form";
 
 function TaxonomyForm({
@@ -138,6 +140,7 @@ export default function TaxonomyPage() {
   const title = kind === "brands" ? "Brands" : "Categories";
   const { data, isPending } = useTaxonomy(kind);
   const remove = useDeleteTaxonomy(kind);
+  const ask = useConfirm();
   const [editing, setEditing] = useState<Category | null | "new">(null);
 
   return (
@@ -222,9 +225,19 @@ export default function TaxonomyPage() {
                     </button>
                     <button
                       type="button"
-                      onClick={() => {
-                        if (confirm(`Delete "${t.name}"? This can't be undone.`))
-                          remove.mutate(t.id);
+                      onClick={async () => {
+                        const ok = await ask({
+                          title: `Delete "${t.name}"?`,
+                          message: "This can't be undone.",
+                          confirmLabel: "Delete",
+                          tone: "danger",
+                        });
+                        if (ok) {
+                          remove.mutate(t.id, {
+                            onSuccess: () => toast.success(`Deleted "${t.name}"`),
+                            onError: (err) => toastError(err),
+                          });
+                        }
                       }}
                       className="inline-flex size-9 items-center justify-center rounded-lg text-danger hover:bg-danger/10"
                       aria-label={`Delete ${t.name}`}

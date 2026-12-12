@@ -9,6 +9,8 @@ import { Alert } from "~/components/ui/alert";
 import { ButtonLink } from "~/components/ui/button";
 import { useAdminProducts, useSetProductStatus } from "~/lib/admin-api";
 import { cn } from "~/lib/cn";
+import { useConfirm } from "~/components/ui/confirm-dialog";
+import { toast, toastError } from "~/lib/toast";
 import { formatPrice } from "~/lib/money";
 
 const tabs: { label: string; value?: ProductStatus }[] = [
@@ -26,6 +28,7 @@ export default function AdminProducts() {
   const [search, setSearch] = useState(q);
   const { data, isPending, error } = useAdminProducts({ q, status, page });
   const setStatus = useSetProductStatus();
+  const ask = useConfirm();
 
   const update = (changes: Record<string, string | undefined>) => {
     const next = new URLSearchParams(params);
@@ -203,9 +206,21 @@ export default function AdminProducts() {
                     ) : (
                       <button
                         type="button"
-                        onClick={() => {
-                          if (confirm(`Archive "${p.name}"? It will be hidden from the store.`)) {
-                            setStatus.mutate({ id: p.id, action: "archive" });
+                        onClick={async () => {
+                          const ok = await ask({
+                            title: `Archive "${p.name}"?`,
+                            message: "It will be hidden from the store. You can restore it later.",
+                            confirmLabel: "Archive product",
+                            tone: "danger",
+                          });
+                          if (ok) {
+                            setStatus.mutate(
+                              { id: p.id, action: "archive" },
+                              {
+                                onSuccess: () => toast.success(`Archived "${p.name}"`),
+                                onError: (err) => toastError(err),
+                              },
+                            );
                           }
                         }}
                         className="inline-flex size-9 items-center justify-center rounded-lg text-danger hover:bg-danger/10"

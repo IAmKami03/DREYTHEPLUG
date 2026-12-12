@@ -11,7 +11,9 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BRAND_COLORS } from "@dtp/shared/core";
 import type { Route } from "./+types/root";
 import { ButtonLink } from "./components/ui/button";
+import { ConfirmProvider } from "./components/ui/confirm-dialog";
 import { Container } from "./components/ui/container";
+import { Toaster } from "./components/ui/toaster";
 // Inlined into every page instead of a separate file: on slow mobile networks the
 // extra request for a render-blocking stylesheet cost more than the ~8 KB it adds.
 import appCss from "./app.css?inline";
@@ -69,7 +71,10 @@ export default function App() {
   );
   return (
     <QueryClientProvider client={queryClient}>
-      <Outlet />
+      <ConfirmProvider>
+        <Outlet />
+      </ConfirmProvider>
+      <Toaster />
     </QueryClientProvider>
   );
 }

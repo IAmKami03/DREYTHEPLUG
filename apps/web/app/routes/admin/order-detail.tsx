@@ -35,6 +35,8 @@ import {
 import { cn } from "~/lib/cn";
 import { parseForm, type FieldErrors } from "~/lib/form";
 import { formatPrice } from "~/lib/money";
+import { useConfirm } from "~/components/ui/confirm-dialog";
+import { toast } from "~/lib/toast";
 import type { AdminContext } from "./layout";
 
 const when = (iso: string) =>
@@ -42,6 +44,7 @@ const when = (iso: string) =>
 
 function FulfilmentPanel({ order }: { order: AdminOrder }) {
   const update = useUpdateFulfilment(order.id);
+  const ask = useConfirm();
   const [errors, setErrors] = useState<FieldErrors>({});
   const steps = nextFulfilmentSteps(order);
   const pickup = order.deliveryMethod === "pickup";
@@ -58,8 +61,28 @@ function FulfilmentPanel({ order }: { order: AdminOrder }) {
     update.mutate(data);
   }
 
-  const confirmStep = (status: "ready_for_pickup" | "delivered", question: string) => {
-    if (window.confirm(question)) update.mutate({ status });
+  const confirmStep = async (status: "ready_for_pickup" | "delivered", question: string) => {
+    const ok = await ask({
+      title: question,
+      message: "The customer will be emailed about the update.",
+      confirmLabel:
+        status === "delivered" ? (pickup ? "Mark collected" : "Mark delivered") : "Mark ready",
+    });
+    if (ok) {
+      update.mutate(
+        { status },
+        {
+          onSuccess: () =>
+            toast.success(
+              status === "ready_for_pickup"
+                ? "Marked ready for pickup"
+                : pickup
+                  ? "Marked as collected"
+                  : "Marked as delivered",
+            ),
+        },
+      );
+    }
   };
   const busy = (status: string) => update.isPending && update.variables?.status === status;
 
@@ -154,6 +177,7 @@ function FulfilmentPanel({ order }: { order: AdminOrder }) {
 
 function RefundPanel({ order }: { order: AdminOrder }) {
   const refund = useRefundOrder(order.id);
+  const ask = useConfirm();
   const delivered = order.fulfilmentStatus === "delivered";
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState("");
@@ -211,13 +235,26 @@ function RefundPanel({ order }: { order: AdminOrder }) {
               variant="danger"
               loading={refund.isPending}
               disabled={reason.trim().length < 3}
-              onClick={() => {
-                if (window.confirm(`Record a refund of ${formatPrice(order.total)}?`)) {
-                  refund.mutate({
-                    reason: reason.trim(),
-                    restock,
-                    ...(reference.trim() ? { reference: reference.trim() } : {}),
-                  });
+              onClick={async () => {
+                const ok = await ask({
+                  title: card
+                    ? `Refund ${formatPrice(order.total)} through Paystack?`
+                    : `Record a refund of ${formatPrice(order.total)}?`,
+                  message: card
+                    ? "Paystack sends the money back to the customer. This can't be undone."
+                    : "Only record this once you've paid the customer back. This can't be undone.",
+                  confirmLabel: card ? "Refund now" : "Record refund",
+                  tone: "danger",
+                });
+                if (ok) {
+                  refund.mutate(
+                    {
+                      reason: reason.trim(),
+                      restock,
+                      ...(reference.trim() ? { reference: reference.trim() } : {}),
+                    },
+                    { onSuccess: () => toast.success("Refund recorded") },
+                  );
                 }
               }}
             >
@@ -270,6 +307,7 @@ export default function AdminOrderDetail() {
   const { user } = useOutletContext<AdminContext>();
   const { data: order, isPending, error } = useAdminOrder(id);
   const confirm = useConfirmPayment(id);
+  const ask = useConfirm();
   const cancel = useCancelOrder(id);
   const [note, setNote] = useState("");
   const [reason, setReason] = useState("");
@@ -398,13 +436,20 @@ export default function AdminOrderDetail() {
               <Button
                 className="mt-4"
                 loading={confirm.isPending}
-                onClick={() => {
-                  if (
-                    window.confirm(
-                      `Confirm ${formatPrice(order.total)} received for ${order.reference}? The customer will be emailed a receipt.`,
-                    )
-                  ) {
-                    confirm.mutate(note.trim() ? { note: note.trim() } : {});
+                onClick={async () => {
+                  const ok = await ask({
+                    title: `Confirm ${formatPrice(order.total)} received?`,
+                    message: `For order ${order.reference}. The customer will be emailed a receipt.`,
+                    confirmLabel: "Yes, payment received",
+                    icon: CircleCheck,
+                  });
+                  if (ok) {
+                    confirm.mutate(note.trim() ? { note: note.trim() } : {}, {
+                      onSuccess: () =>
+                        toast.success("Payment confirmed", {
+                          description: "The receipt is on its way to the customer.",
+                        }),
+                    });
                   }
                 }}
               >

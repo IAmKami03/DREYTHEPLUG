@@ -4,6 +4,8 @@ import { deliveryZoneInputSchema, toMinorUnits, type DeliveryZone } from "@dtp/s
 import { FieldError, Label, PageHeader, Panel, inputClass } from "~/components/admin/ui";
 import { Alert } from "~/components/ui/alert";
 import { Button } from "~/components/ui/button";
+import { useConfirm } from "~/components/ui/confirm-dialog";
+import { toast, toastError } from "~/lib/toast";
 import { deliveryZonesApi } from "~/lib/admin-api";
 import { ApiError } from "~/lib/api";
 import { parseForm, type FieldErrors } from "~/lib/form";
@@ -123,6 +125,7 @@ function ZoneForm({ zone, onDone }: { zone: DeliveryZone | null; onDone: () => v
 export default function DeliveryZonesPage() {
   const { data, isPending } = deliveryZonesApi.useList();
   const remove = deliveryZonesApi.useDelete();
+  const ask = useConfirm();
   const [editing, setEditing] = useState<DeliveryZone | "new" | null>(null);
 
   return (
@@ -205,8 +208,19 @@ export default function DeliveryZonesPage() {
                     </button>
                     <button
                       type="button"
-                      onClick={() => {
-                        if (confirm(`Delete the "${z.name}" zone?`)) remove.mutate(z.id);
+                      onClick={async () => {
+                        const ok = await ask({
+                          title: `Delete the "${z.name}" zone?`,
+                          message: "Customers in this area won't be able to choose it at checkout.",
+                          confirmLabel: "Delete zone",
+                          tone: "danger",
+                        });
+                        if (ok) {
+                          remove.mutate(z.id, {
+                            onSuccess: () => toast.success(`Deleted the "${z.name}" zone`),
+                            onError: (err) => toastError(err),
+                          });
+                        }
                       }}
                       className="inline-flex size-9 items-center justify-center rounded-lg text-danger hover:bg-danger/10"
                       aria-label={`Delete ${z.name}`}

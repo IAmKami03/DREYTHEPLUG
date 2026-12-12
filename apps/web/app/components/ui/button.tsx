@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes } from "react";
+import type { ButtonHTMLAttributes, Ref } from "react";
 import { Link, type LinkProps } from "react-router";
 import { LoaderCircle } from "lucide-react";
 import { cn } from "~/lib/cn";
@@ -44,6 +44,7 @@ export function buttonClasses(variant: Variant = "primary", size: Size = "md", c
 }
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+  ref?: Ref<HTMLButtonElement>;
   variant?: Variant;
   size?: Size;
   loading?: boolean;

@@ -4,6 +4,8 @@ import { couponInputSchema, toMinorUnits, type Coupon } from "@dtp/shared";
 import { FieldError, Label, PageHeader, Panel, inputClass } from "~/components/admin/ui";
 import { Alert } from "~/components/ui/alert";
 import { Button } from "~/components/ui/button";
+import { useConfirm } from "~/components/ui/confirm-dialog";
+import { toast, toastError } from "~/lib/toast";
 import { couponsApi } from "~/lib/admin-api";
 import { ApiError } from "~/lib/api";
 import { parseForm, type FieldErrors } from "~/lib/form";
@@ -190,6 +192,7 @@ function CouponForm({ coupon, onDone }: { coupon: Coupon | null; onDone: () => v
 export default function CouponsPage() {
   const { data, isPending } = couponsApi.useList();
   const remove = couponsApi.useDelete();
+  const ask = useConfirm();
   const [editing, setEditing] = useState<Coupon | "new" | null>(null);
 
   return (
@@ -287,8 +290,19 @@ export default function CouponsPage() {
                     </button>
                     <button
                       type="button"
-                      onClick={() => {
-                        if (confirm(`Delete ${c.code}?`)) remove.mutate(c.id);
+                      onClick={async () => {
+                        const ok = await ask({
+                          title: `Delete ${c.code}?`,
+                          message: "Customers won't be able to use this code any more.",
+                          confirmLabel: "Delete code",
+                          tone: "danger",
+                        });
+                        if (ok) {
+                          remove.mutate(c.id, {
+                            onSuccess: () => toast.success(`Deleted ${c.code}`),
+                            onError: (err) => toastError(err),
+                          });
+                        }
                       }}
                       className="inline-flex size-9 items-center justify-center rounded-lg text-danger hover:bg-danger/10"
                       aria-label={`Delete ${c.code}`}

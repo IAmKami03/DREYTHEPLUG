@@ -3,6 +3,8 @@ import { MapPin, Pencil, Plus, Star, Trash2 } from "lucide-react";
 import { MAX_SAVED_ADDRESSES, savedAddressSchema, type SavedAddress } from "@dtp/shared";
 import { Alert } from "~/components/ui/alert";
 import { Button } from "~/components/ui/button";
+import { useConfirm } from "~/components/ui/confirm-dialog";
+import { toast, toastError } from "~/lib/toast";
 import { Field } from "~/components/ui/field";
 import { useAddresses, useDeleteAddress, useSaveAddress } from "~/lib/account";
 import { cn } from "~/lib/cn";
@@ -155,6 +157,7 @@ function AddressForm({
 export default function AccountAddresses() {
   const { data: addresses = [], isPending } = useAddresses();
   const remove = useDeleteAddress();
+  const ask = useConfirm();
   const save = useSaveAddress();
   const [editing, setEditing] = useState<string | "new" | null>(null);
   const full = addresses.length >= MAX_SAVED_ADDRESSES;
@@ -272,8 +275,19 @@ export default function AccountAddresses() {
                       variant="danger-ghost"
                       size="sm"
                       disabled={remove.isPending}
-                      onClick={() => {
-                        if (window.confirm("Delete this address?")) remove.mutate(a.id);
+                      onClick={async () => {
+                        const ok = await ask({
+                          title: "Delete this address?",
+                          message: [a.label, a.line1].filter(Boolean).join(", "),
+                          confirmLabel: "Delete address",
+                          tone: "danger",
+                        });
+                        if (ok) {
+                          remove.mutate(a.id, {
+                            onSuccess: () => toast.success("Address deleted"),
+                            onError: (err) => toastError(err),
+                          });
+                        }
                       }}
                     >
                       <Trash2 className="size-4" aria-hidden="true" /> Delete
